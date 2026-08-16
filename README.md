@@ -2,7 +2,7 @@
 
 Lessons and notes on computer science, published with GitHub Pages.
 
-**Live site:** https://albatros3s.github.io/study-notes/
+**Live site:** https://albatros3s.github.io/cs-study-notes/
 
 ## How the site is organized
 
