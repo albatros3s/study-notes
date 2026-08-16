@@ -1,0 +1,5 @@
+# macOS clutter
+.DS_Store
+
+# Safety net: the site is public — copyrighted textbook PDFs must never be committed
+*.pdf

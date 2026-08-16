@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heaps, from zero — a visual explainer</title>
+<style>
+:root{
+  color-scheme: light;
+  --surface:#fcfcfb; --plane:#f9f9f7; --card:#ffffff;
+  --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --rule:#c3c2b7; --ring:rgba(11,11,11,.10);
+  /* node states — validated trio (all-pairs, both modes) */
+  --active:#2a78d6;   /* the node we are looking at */
+  --swap:#eb6834;     /* the pair that is moving */
+  --winner:#1baf7a;   /* the biggest of the three */
+  --bad:#d03b3b;      /* a broken pair (never shown alongside --swap) */
+  --seq1:#cde2fb; --seq2:#9ec5f4; --seq3:#5598e7; --seq4:#2a78d6; --seq5:#184f95;
+  --navy:#1f3a5f; --blueln:#2e6da4; --bluebg:#eaf1f8;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --surface:#1a1a19; --plane:#0d0d0d; --card:#1f1f1e;
+    --ink:#ffffff; --ink2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --rule:#383835; --ring:rgba(255,255,255,.12);
+    --active:#3987e5; --swap:#d95926; --winner:#199e70; --bad:#e05a5a;
+    --seq1:#104281; --seq2:#184f95; --seq3:#256abf; --seq4:#3987e5; --seq5:#86b6ef;
+    --navy:#cfe0f2; --blueln:#7fb2e0; --bluebg:#16283c;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --surface:#1a1a19; --plane:#0d0d0d; --card:#1f1f1e;
+  --ink:#ffffff; --ink2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --rule:#383835; --ring:rgba(255,255,255,.12);
+  --active:#3987e5; --swap:#d95926; --winner:#199e70; --bad:#e05a5a;
+  --seq1:#104281; --seq2:#184f95; --seq3:#256abf; --seq4:#3987e5; --seq5:#86b6ef;
+  --navy:#cfe0f2; --blueln:#7fb2e0; --bluebg:#16283c;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--plane); color:var(--ink);
+  font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:940px;margin:0 auto;padding:0 20px 100px}
+
+/* ---------- header ---------- */
+header{padding:56px 0 28px;text-align:center;border-bottom:2px solid var(--blueln);margin-bottom:8px}
+h1{font-size:38px;line-height:1.15;margin:0 0 10px;color:var(--navy);letter-spacing:-.02em}
+.sub{color:var(--blueln);font-style:italic;font-size:17px;margin:0 0 14px}
+.kicker{color:var(--muted);font-size:13px;margin:0}
+.themebtn{position:fixed;top:14px;right:14px;z-index:60;border:1px solid var(--ring);background:var(--card);
+  color:var(--ink2);border-radius:999px;padding:7px 13px;font-size:12px;cursor:pointer;font-family:inherit}
+.themebtn:hover{border-color:var(--blueln);color:var(--ink)}
+
+/* ---------- nav ---------- */
+nav{position:sticky;top:0;z-index:50;background:var(--plane);border-bottom:1px solid var(--grid);
+  margin:0 -20px 34px;padding:9px 20px;overflow-x:auto;white-space:nowrap;scrollbar-width:thin}
+nav a{display:inline-block;color:var(--ink2);text-decoration:none;font-size:13px;padding:5px 11px;
+  border-radius:7px;margin-right:2px}
+nav a:hover{background:var(--bluebg);color:var(--navy)}
+
+/* ---------- sections ---------- */
+section{margin:0 0 60px;scroll-margin-top:60px}
+.snum{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;
+  background:var(--navy);color:var(--plane);font-size:15px;font-weight:700;margin-right:11px;flex:none}
+h2{display:flex;align-items:center;font-size:26px;margin:0 0 6px;color:var(--navy);letter-spacing:-.01em;line-height:1.25}
+.qline{color:var(--blueln);font-size:15px;font-style:italic;margin:0 0 20px;padding-left:41px}
+h3{font-size:17px;margin:30px 0 9px;color:var(--ink)}
+p{margin:0 0 15px;color:var(--ink2)}
+p.lead{color:var(--ink);font-size:17px}
+strong{color:var(--ink);font-weight:650}
+.card{background:var(--card);border:1px solid var(--ring);border-radius:13px;padding:20px;margin:20px 0}
+.note{background:var(--bluebg);border-left:4px solid var(--blueln);border-radius:0 10px 10px 0;
+  padding:15px 18px;margin:20px 0}
+.note b{color:var(--navy)}
+.note p:last-child{margin-bottom:0}
+.aha{background:var(--card);border:1px solid var(--ring);border-left:4px solid var(--winner);
+  border-radius:0 10px 10px 0;padding:15px 18px;margin:20px 0}
+.aha .lab{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--winner);font-weight:700;
+  display:block;margin-bottom:5px}
+.aha p:last-child{margin-bottom:0}
+code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.9em;
+  background:var(--bluebg);padding:1px 6px;border-radius:5px;color:var(--navy)}
+
+/* ---------- stage ---------- */
+.stage{background:var(--surface);border:1px solid var(--ring);border-radius:13px;padding:14px 14px 16px;margin:16px 0}
+/* iOS Safari (<15.4) will not derive an SVG's height from its viewBox, so every
+   chart is wrapped in a padding-ratio box and the SVG is stretched to fill it.
+   This works in every engine and needs no intrinsic sizing at all. */
+.svgbox{position:relative;width:100%;height:0;overflow:visible}
+.svgbox>svg{position:absolute;top:0;left:0;width:100%;height:100%;display:block;overflow:visible}
+.nodec{transition:transform .34s cubic-bezier(.4,0,.2,1)}
+.nodeb{transition:fill .2s,stroke .2s;stroke-width:2}
+.nodet{font:600 15px system-ui,sans-serif;text-anchor:middle;
+  pointer-events:none;transition:fill .2s}
+.idxt{font:11px system-ui,sans-serif;text-anchor:middle;fill:var(--muted)}
+.edge{stroke:var(--rule);stroke-width:2;fill:none;transition:stroke .2s,stroke-width .2s}
+.edge.hot{stroke:var(--active);stroke-width:3}
+.edge.dim{stroke:var(--grid)}
+
+/* ---------- array row ---------- */
+.arow{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.cellw{display:flex;flex-direction:column;align-items:center;gap:3px}
+.cell{width:44px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:9px;
+  border:2px solid var(--rule);background:var(--card);font-weight:650;font-size:15px;color:var(--ink);
+  transition:all .22s}
+.cell.active{border-color:var(--active);background:var(--active);color:#fff}
+.cell.winner{border-color:var(--winner);background:var(--winner);color:#fff}
+.cell.swap{border-color:var(--swap);background:var(--swap);color:#fff}
+.cell.bad{border-color:var(--bad);background:var(--bad);color:#fff}
+.cell.out{border-style:dashed;border-color:var(--grid);background:transparent;color:var(--muted);opacity:.65}
+.cell.sorted{border-color:var(--grid);background:var(--grid);color:var(--ink2);opacity:.85}
+.cix{font-size:11px;color:var(--muted)}
+
+/* ---------- narration + player ---------- */
+.narr{min-height:50px;display:flex;align-items:center;gap:11px;margin-top:13px;padding:11px 14px;
+  background:var(--card);border:1px solid var(--ring);border-radius:10px;font-size:15px;color:var(--ink)}
+.narr .dot{width:9px;height:9px;border-radius:50%;background:var(--active);flex:none}
+.player{display:flex;align-items:center;gap:9px;margin-top:11px;flex-wrap:wrap}
+button{font-family:inherit;font-size:16px;border-radius:9px;border:1px solid var(--ring);
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;
+  background:var(--card);color:var(--ink);padding:8px 14px;cursor:pointer;transition:all .15s}
+button:hover:not(:disabled){border-color:var(--blueln);background:var(--bluebg)}
+button:disabled{opacity:.35;cursor:default}
+button.primary{background:var(--navy);color:var(--plane);border-color:var(--navy);font-weight:600;min-width:104px}
+button.primary:hover:not(:disabled){opacity:.88;background:var(--navy);color:var(--plane)}
+.scrub{flex:1;min-width:120px;accent-color:var(--blueln);height:30px;touch-action:manipulation}
+.stepn{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:74px;text-align:right}
+.legend{display:flex;gap:15px;flex-wrap:wrap;margin-top:11px;font-size:12.5px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:4px;flex:none}
+.inputs{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:11px;font-size:13.5px;color:var(--ink2)}
+input[type=text],input[type=number]{font-family:inherit;font-size:16px;padding:8px 11px;border-radius:9px;
+  -webkit-appearance:none;
+  border:1px solid var(--ring);background:var(--card);color:var(--ink)}
+input[type=text]{width:260px}
+input[type=number]{width:82px}
+
+/* ---------- misc ---------- */
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14.5px}
+th{background:var(--navy);color:var(--plane);text-align:left;padding:9px 12px;font-weight:600;font-size:13.5px}
+td{padding:9px 12px;border-bottom:1px solid var(--grid);color:var(--ink2)}
+tr:last-child td{border-bottom:none}
+td:first-child{color:var(--ink);font-weight:600}
+.raceGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:13px;margin-top:15px}
+.race{background:var(--card);border:1px solid var(--ring);border-radius:11px;padding:15px}
+.race h4{margin:0 0 3px;font-size:15px;color:var(--ink)}
+.race .desc{font-size:12.5px;color:var(--muted);margin:0 0 11px;min-height:32px}
+.race .row{display:flex;justify-content:space-between;font-size:13.5px;padding:4px 0;color:var(--ink2)}
+.race .row b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.race .bar{height:8px;border-radius:4px;background:var(--grid);overflow:hidden;margin-top:3px}
+.race .fill{height:100%;border-radius:4px;background:var(--seq4);transition:width .4s}
+.race.win{border-color:var(--winner);border-width:2px}
+.race .tag{font-size:11px;color:var(--winner);font-weight:700;text-transform:uppercase;letter-spacing:.07em}
+.bars{margin:16px 0}
+.brow{display:grid;grid-template-columns:104px 1fr 118px;align-items:center;gap:11px;margin-bottom:7px;font-size:13.5px}
+.blab{color:var(--ink2);text-align:right}
+.btrack{background:var(--grid);border-radius:4px;height:22px;position:relative;overflow:hidden}
+.bfill{height:100%;border-radius:4px;transition:width .5s}
+.bval{color:var(--ink2);font-variant-numeric:tabular-nums;font-size:12.5px}
+.quiz{display:flex;gap:9px;flex-wrap:wrap;margin-top:11px}
+.quiz button{font-size:13.5px}
+.quiz button.right{border-color:var(--winner);background:var(--winner);color:#fff}
+.quiz button.wrong{border-color:var(--bad);background:var(--bad);color:#fff}
+.fb{margin-top:11px;font-size:14px;color:var(--ink2);min-height:22px}
+.glo{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--ring);border-radius:11px;overflow:hidden}
+.glo>div{padding:11px 14px;border-bottom:1px solid var(--grid);font-size:14px}
+.glo>div:nth-child(odd){background:var(--card);color:var(--ink);font-weight:600}
+.glo>div:nth-child(even){color:var(--ink2)}
+.glo>div:nth-last-child(-n+2){border-bottom:none}
+.ghead{background:var(--navy)!important;color:var(--plane)!important;font-size:13px!important;font-weight:600!important}
+@media (hover:none){
+  button:hover:not(:disabled){border-color:var(--ring);background:var(--card)}
+  nav a:hover{background:transparent;color:var(--ink2)}
+  button{padding:11px 16px}
+  .cell{width:40px;height:38px}
+}
+footer{text-align:center;color:var(--muted);font-size:13px;padding-top:34px;border-top:1px solid var(--grid)}
+@media (max-width:620px){
+  h1{font-size:29px} h2{font-size:21px} .qline{padding-left:0}
+  .cell{width:36px;height:34px;font-size:13px}
+  .glo{grid-template-columns:1fr}
+  .brow{grid-template-columns:74px 1fr 96px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<button class="themebtn" id="themebtn">◑ theme</button>
+<div class="wrap">
+
+<header>
+  <h1>Heaps, from zero</h1>
+  <p class="sub">A visual explainer — no notation until you have earned it</p>
+  <p class="kicker">Companion to your CLRS Chapter 6 notes · press <b>Play</b> on every animation</p>
+</header>
+
+<nav>
+  <a href="#s1">1 · Why bother</a>
+  <a href="#s2">2 · The folding trick</a>
+  <a href="#s3">3 · The one rule</a>
+  <a href="#s4">4 · Sinking</a>
+  <a href="#s5">5 · Building</a>
+  <a href="#s6">6 · Sorting</a>
+  <a href="#s7">7 · Playground</a>
+  <a href="#s8">8 · Why it's fast</a>
+  <a href="#s9">9 · Real names</a>
+</nav>
+
+<!-- ══════════════ 1 ══════════════ -->
+<section id="s1">
+  <h2><span class="snum">1</span>Why anyone invented this</h2>
+  <p class="qline">Before the tree, before the rule — what problem is being solved?</p>
+
+  <p class="lead">Imagine a hospital waiting room. Patients keep arriving, each with an urgency score. Two things happen over and over, all day long:</p>
+  <p><strong>A new patient arrives</strong> — you have to file them somewhere. And <strong>a doctor frees up</strong> — you have to hand them the most urgent patient waiting.</p>
+  <p>That's it. Those are the only two operations. So: how do you store the waiting patients?</p>
+
+  <h3>Try the two obvious answers</h3>
+  <p>Click the buttons and watch how much <em>work</em> each approach costs. Work = how many patients you have to look at or shuffle.</p>
+
+  <div class="card">
+    <div class="inputs">
+      <button id="raceAdd">➕ A patient arrives</button>
+      <button id="raceMax">🩺 Doctor takes the most urgent</button>
+      <button class="primary" id="raceRun">⏩ Run a busy hour</button>
+      <button id="raceReset">↺ Reset</button>
+      <span id="raceCount" style="color:var(--muted)"></span>
+    </div>
+    <div class="raceGrid" id="raceGrid"></div>
+    <p style="font-size:13px;color:var(--muted);margin:14px 0 0">Bars show total work so far, scaled to the worst performer.</p>
+  </div>
+
+  <p>The pattern is always the same. <strong>Keeping the list messy</strong> makes arrivals free but finding the most urgent patient expensive — you must check every single one. <strong>Keeping it perfectly sorted</strong> makes finding free but arrivals expensive — you must shove everyone else along to make room.</p>
+
+  <div class="aha">
+    <span class="lab">The idea</span>
+    <p>A heap says: <strong>don't fully sort. Sort just enough.</strong></p>
+    <p>Full sorting answers questions nobody asked — you never need to know who is 7th most urgent. All you need is <em>who's at the top</em>, available instantly, and cheap to maintain when things change. A heap buys exactly that and refuses to pay for the rest.</p>
+  </div>
+
+  <p>The rest of this page is about what "sort just enough" means, and why that half-measure turns out to be so cheap.</p>
+</section>
+
+<!-- ══════════════ 2 ══════════════ -->
+<section id="s2">
+  <h2><span class="snum">2</span>The folding trick</h2>
+  <p class="qline">A heap is a plain list. We just agree to <em>read</em> it as a tree.</p>
+
+  <p class="lead">This is the part that confuses everyone at first, so let's go slowly. Start with an ordinary row of numbers — nothing clever, just a list:</p>
+
+  <div class="stage">
+    <div class="arow" id="foldArr"></div>
+  </div>
+
+  <p>Now we agree on a way of <em>reading</em> it. The 1st number is the boss. The next 2 report to the boss. The next 4 report to those two. The next 8 to those four — each layer twice as wide as the one above.</p>
+  <p>Press the button and watch the same list fold into that shape:</p>
+
+  <div class="stage">
+    <div class="player" style="margin:0 0 11px">
+      <button class="primary" id="foldBtn">Fold it up</button>
+      <span style="font-size:13px;color:var(--muted)">Then click any circle below</span>
+    </div>
+    <div class="svgbox" style="padding-bottom:12.2%"><svg id="foldSvg" viewBox="0 0 900 300"></svg></div>
+    <div class="arow" id="foldArr2"></div>
+    <div class="narr"><span class="dot"></span><span id="foldNarr">The list, folded. Click any circle to see how it finds its family.</span></div>
+  </div>
+
+  <div class="note">
+    <p><b>Nothing was stored.</b> No arrows, no pointers, no "child" fields. The tree is not really there — it's a way of looking at positions in a list. Ask any position who its family is and it just does arithmetic:</p>
+    <p style="margin-top:9px">You are at position <code>i</code>. Your boss is at <code>i ÷ 2</code> (drop the remainder). Your two reports are at <code>i × 2</code> and <code>i × 2 + 1</code>.</p>
+  </div>
+
+  <p>Try it on paper. Position 5: boss is 5÷2 = 2 (rounded down), reports are 10 and 11. Position 11: boss is 11÷2 = 5 (rounded down — and look, 5 does claim 11 as a report). It always agrees, in both directions.</p>
+
+  <div class="aha">
+    <span class="lab">Why this matters</span>
+    <p>Trees are normally expensive: every node needs memory for pointers, and following them scatters you all over memory. This tree costs <strong>nothing extra at all</strong>. It's a list. Doubling an index is one machine instruction.</p>
+    <p>Everything else on this page is just moving numbers around inside that list — but it's far easier to <em>think</em> about the tree, so we draw both from here on.</p>
+  </div>
+</section>
+
+<!-- ══════════════ 3 ══════════════ -->
+<section id="s3">
+  <h2><span class="snum">3</span>The one rule</h2>
+  <p class="qline">There is only one. Everything else follows from it.</p>
+
+  <p class="lead">Here it is:</p>
+  <div class="aha" style="border-left-color:var(--active)">
+    <span class="lab" style="color:var(--active)">The heap rule</span>
+    <p style="font-size:19px;color:var(--ink)"><strong>Every boss is at least as big as both of their reports.</strong></p>
+  </div>
+  <p>That's the whole thing. Not "the list is sorted". Not "left is smaller than right". Just: look at any circle, look at the one or two circles hanging below it, and the one on top must not be smaller.</p>
+
+  <h3>Spot the break</h3>
+  <p>One boss below is smaller than one of their reports. Click the guilty <strong>boss</strong> circle.</p>
+
+  <div class="stage">
+    <div class="svgbox" style="padding-bottom:33.3%"><svg id="quizSvg" viewBox="0 0 900 300"></svg></div>
+    <div class="narr"><span class="dot" style="background:var(--bad)"></span><span id="quizNarr">Find the boss who is smaller than one of their reports, and click it.</span></div>
+    <div class="player"><button id="quizNew">↺ Try another</button></div>
+  </div>
+
+  <h3>What the rule does <em>not</em> say</h3>
+  <p>This trips up almost everybody. The rule only compares a circle with the circles <strong>directly below it</strong>. It says nothing about:</p>
+  <table>
+    <tr><th>Not constrained</th><th>Meaning</th></tr>
+    <tr><td>Siblings</td><td>Two circles sharing a boss can be in any order. Left is not "smaller" than right.</td></tr>
+    <tr><td>Cousins</td><td>A circle on the left branch and one on the right branch have no relationship at all.</td></tr>
+    <tr><td>The list order</td><td>Reading the list left to right gives you a jumble. It is <em>not</em> sorted, and never will be.</td></tr>
+  </table>
+  <p>Here are two arrangements of <strong>the same six numbers</strong>. Both obey the rule perfectly. They are different lists — and that's fine, because a heap was never a unique thing:</p>
+  <div class="stage">
+    <div class="svgbox" style="padding-bottom:27.1%"><svg id="twoSvg" viewBox="0 0 900 244"></svg></div>
+  </div>
+
+  <div class="aha">
+    <span class="lab">The payoff</span>
+    <p>Follow the logic upward. Each circle is ≤ its boss, whose value is ≤ <em>their</em> boss, and so on up to the top. So the biggest number in the whole structure <strong>must</strong> be sitting at position 1.</p>
+    <p>That's the promise you paid for in section 1: <em>who's most urgent?</em> is answered by reading one number. No searching, ever.</p>
+  </div>
+</section>
+
+<!-- ══════════════ 4 ══════════════ -->
+<section id="s4">
+  <h2><span class="snum">4</span>Sinking — the only move you need</h2>
+  <p class="qline">One circle is in the wrong place. Everything below it is fine. Fix it.</p>
+
+  <p class="lead">Here's the situation that comes up constantly: someone is sitting in a boss seat, but they're too small for it. Everybody <em>below</em> them is arranged correctly. Just this one circle is wrong.</p>
+  <p>The fix is almost embarrassingly simple, and it's the move the entire data structure is built on:</p>
+  <div class="note">
+    <p><b>Sink</b> — look at the too-small circle and its two reports. If a report is bigger, swap the biggest one up. The demoted circle now has a new pair of reports, so look again. Keep going until nobody below is bigger, or you hit the bottom.</p>
+  </div>
+  <p>Press play. Watch the <span style="color:var(--swap);font-weight:650">4</span> fall while bigger numbers rise past it:</p>
+
+  <div class="stage">
+    <div class="svgbox" style="padding-bottom:33.3%"><svg id="sinkSvg" viewBox="0 0 900 300"></svg></div>
+    <div class="arow" id="sinkArr"></div>
+    <div class="narr"><span class="dot"></span><span id="sinkNarr"></span></div>
+    <div class="player">
+      <button class="primary" id="sinkPlay">▶ Play</button>
+      <button id="sinkBack">◀</button><button id="sinkFwd">▶</button>
+      <input type="range" class="scrub" id="sinkScrub" min="0" value="0">
+      <span class="stepn" id="sinkStep"></span>
+      <button id="sinkReset">↺</button>
+    </div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--active)"></i>the circle we're checking</span>
+      <span><i class="sw" style="background:var(--winner)"></i>biggest of the three</span>
+      <span><i class="sw" style="background:var(--swap)"></i>swapping now</span>
+    </div>
+  </div>
+
+  <div class="aha">
+    <span class="lab">The thing to notice</span>
+    <p>The sinking circle only ever travels <strong>straight down one branch</strong>. It never wanders sideways, never backtracks, never visits a cousin.</p>
+    <p>So the worst it can possibly do is fall from the top to the bottom. And because every layer is twice as wide as the one above, a heap of 1,000 numbers is only <strong>10 layers deep</strong>. A million numbers? 20 layers. That's the entire speed argument, and you just watched it.</p>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">Layers for a heap of <em>n</em> numbers: 15 → 4 layers, 1,000 → 10, 1,000,000 → 20, 1,000,000,000 → 30. Doubling the data adds <em>one</em> layer.</p>
+</section>
+
+<!-- ══════════════ 5 ══════════════ -->
+<section id="s5">
+  <h2><span class="snum">5</span>Building one from a mess</h2>
+  <p class="qline">Given a random list, how do you make the whole thing obey the rule?</p>
+
+  <p class="lead">You already have the only tool you need: <strong>sinking</strong>. But sinking has a catch — it assumes everything <em>below</em> the broken circle is already correct. So we have to be careful about the order we fix things in.</p>
+  <p>Here's the trick. Look at the bottom row: those circles have no reports at all, so they cannot possibly break the rule. <strong>They're already done, for free.</strong> And in any heap, roughly <em>half</em> of all circles are in that bottom row.</p>
+  <p>So we start just above them and work <strong>backwards</strong> — right to left, bottom to top. Every time we sink a circle, everything beneath it is guaranteed to be finished already.</p>
+
+  <div class="stage">
+    <div class="svgbox" style="padding-bottom:33.3%"><svg id="buildSvg" viewBox="0 0 900 300"></svg></div>
+    <div class="arow" id="buildArr"></div>
+    <div class="narr"><span class="dot"></span><span id="buildNarr"></span></div>
+    <div class="player">
+      <button class="primary" id="buildPlay">▶ Play</button>
+      <button id="buildBack">◀</button><button id="buildFwd">▶</button>
+      <input type="range" class="scrub" id="buildScrub" min="0" value="0">
+      <span class="stepn" id="buildStep"></span>
+      <button id="buildReset">↺</button>
+    </div>
+    <div class="inputs">
+      <label>Your own numbers: <input type="text" id="buildInput" value="4, 1, 3, 2, 16, 9, 10, 14, 8, 7"></label>
+      <button id="buildGo">Build it</button>
+      <button id="buildRand">🎲 Random</button>
+    </div>
+  </div>
+
+  <h3>What if you go the other way?</h3>
+  <p>Tempting thought: why not start at the top and work down? Because sinking a circle whose subordinates are still a mess just moves the mess around — and nothing ever comes back to re-check. Here's the same list processed top-down, with the surviving broken pairs marked:</p>
+  <div class="stage">
+    <div class="svgbox" style="padding-bottom:33.3%"><svg id="wrongSvg" viewBox="0 0 900 300"></svg></div>
+    <div class="narr"><span class="dot" style="background:var(--bad)"></span><span id="wrongNarr"></span></div>
+    <div class="player"><button id="wrongBtn">Show me the damage</button></div>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">Direction matters entirely. Bottom-up works because it never breaks its own assumption; top-down breaks it on the very first move.</p>
+</section>
+
+<!-- ══════════════ 6 ══════════════ -->
+<section id="s6">
+  <h2><span class="snum">6</span>Sorting with it</h2>
+  <p class="qline">If the biggest is always on top, sorting is almost a party trick.</p>
+
+  <p class="lead">You know where the biggest number is: position 1. And you know where the biggest number <em>belongs</em> in a sorted list: the very last slot. So — swap them.</p>
+  <p>Now the biggest is parked in its final home. Shrink the heap by one so it stops counting that slot (the number stays in the list; the heap just stops looking at it). The top now holds some random small value, which breaks the rule — so <strong>sink it</strong>, and repeat.</p>
+  <p>Each round parks one more number. Watch the grey sorted region grow from the right:</p>
+
+  <div class="stage">
+    <div class="svgbox" style="padding-bottom:33.3%"><svg id="sortSvg" viewBox="0 0 900 300"></svg></div>
+    <div class="arow" id="sortArr"></div>
+    <div class="narr"><span class="dot"></span><span id="sortNarr"></span></div>
+    <div class="player">
+      <button class="primary" id="sortPlay">▶ Play</button>
+      <button id="sortBack">◀</button><button id="sortFwd">▶</button>
+      <input type="range" class="scrub" id="sortScrub" min="0" value="0">
+      <span class="stepn" id="sortStep"></span>
+      <button id="sortReset">↺</button>
+    </div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--swap)"></i>moving to its final home</span>
+      <span><i class="sw" style="background:var(--grid);border:1px solid var(--rule)"></i>sorted — out of the heap</span>
+    </div>
+  </div>
+
+  <div class="aha">
+    <span class="lab">Why this one is worth knowing</span>
+    <p>It sorts <strong>inside the original list</strong> — no second copy, no scratch space. And it can never have a bad day: unlike quicksort, there is no input that makes it slow.</p>
+    <p>The price is that it doesn't get <em>faster</em> on easy inputs either. An already-sorted list takes just as long. Heapsort is the sort you choose when you need a promise, not a personal best.</p>
+  </div>
+</section>
+
+<!-- ══════════════ 7 ══════════════ -->
+<section id="s7">
+  <h2><span class="snum">7</span>Playground</h2>
+  <p class="qline">Back to the waiting room. Add patients, call them in, watch it cope.</p>
+
+  <p class="lead">This is the actual use of a heap — a <strong>priority queue</strong>. Two buttons, the two operations from section 1.</p>
+  <p><strong>Adding</strong> is sinking in reverse: drop the newcomer in the first free slot at the bottom, then let them <em>climb</em> while they're bigger than their boss. <strong>Taking the top</strong> hands you position 1, moves the last circle up to fill the hole, and sinks it back down.</p>
+
+  <div class="stage">
+    <div class="svgbox" style="padding-bottom:33.3%"><svg id="pqSvg" viewBox="0 0 900 300"></svg></div>
+    <div class="arow" id="pqArr"></div>
+    <div class="narr"><span class="dot"></span><span id="pqNarr">A heap of six. Add a number, or take the biggest.</span></div>
+    <div class="player">
+      <button class="primary" id="pqPlay">▶ Play</button>
+      <button id="pqBack">◀</button><button id="pqFwd">▶</button>
+      <input type="range" class="scrub" id="pqScrub" min="0" value="0">
+      <span class="stepn" id="pqStep"></span>
+    </div>
+    <div class="inputs">
+      <label>Add: <input type="number" id="pqVal" value="15"></label>
+      <button id="pqAdd">➕ Add it</button>
+      <button id="pqTake">⬆ Take the biggest</button>
+      <button id="pqReset">↺ Reset</button>
+    </div>
+  </div>
+
+  <p>Notice that adding travels <em>up</em> and taking travels <em>down</em>, but both walk exactly one straight path from top to bottom or back. Same shape, same cost, same 10-layers-for-1000-numbers argument.</p>
+</section>
+
+<!-- ══════════════ 8 ══════════════ -->
+<section id="s8">
+  <h2><span class="snum">8</span>Why building is so cheap</h2>
+  <p class="qline">The one genuinely surprising fact — and it needs no algebra.</p>
+
+  <p class="lead">Your notes prove that building a heap from a random list takes time proportional to <strong>n</strong> — not <em>n</em> × <em>layers</em>, just <em>n</em>. Students find that shocking, because building involves <em>n</em> sinks and each sink can cost a whole layer's worth of work.</p>
+  <p>Here's the resolution, and you can see it without a single summation. <strong>Almost every circle is near the bottom, and circles near the bottom have almost nowhere to fall.</strong></p>
+  <p>Take a heap of 15 numbers. Count how many circles sit at each level, and how far a circle at that level could possibly sink:</p>
+
+  <div class="card">
+    <h3 style="margin-top:0">Where the circles are, and how far they can fall</h3>
+    <div class="bars" id="fallBars"></div>
+    <p style="font-size:13px;color:var(--muted);margin:6px 0 0">Bar length = total swaps that row can cost (how many circles × how far each can fall). Read the bottom row first.</p>
+    <p style="border-top:1px solid var(--grid);margin:15px 0 0;padding-top:13px;color:var(--ink);font-size:15px">
+      <strong id="fallTotal"></strong></p>
+  </div>
+
+  <p><strong>Read the bottom row first.</strong> Eight of the fifteen circles — <em>more than half</em> — are leaves. They have no reports. They cannot sink at all. They cost <strong>zero</strong>. The four above them can fall at most one step. Only the single circle at the top can fall the full distance, and there's only ever one of it.</p>
+
+  <div class="aha">
+    <span class="lab">The whole proof, in one sentence</span>
+    <p>The expensive sinks only happen where there are <strong>hardly any circles</strong>, and the many circles only ever do <strong>cheap</strong> sinks. Halving beats counting: the number of circles drops by half per level, faster than the cost per circle grows.</p>
+    <p>Add it up and the total lands at <strong>under 1 swap per number</strong> — a constant. That's what "linear time" means here.</p>
+  </div>
+
+  <h3>Contrast: building by adding one at a time</h3>
+  <p>Now imagine building the heap the other way — start empty and <em>add</em> the numbers one by one, letting each climb. Same 15 numbers, but climbing starts at the bottom, where <em>everybody</em> is:</p>
+  <div class="bars" id="climbBars"></div>
+  <p style="font-size:13px;color:var(--muted);margin:6px 0 15px">Same rows, same 15 circles — but now the cost is <em>how far each must climb</em>, and the crowded bottom row is the expensive one.</p>
+  <p>Adding one at a time costs <strong id="climbTotal"></strong> — roughly <strong>three times</strong> as much, and the gap widens as <em>n</em> grows. Identical-looking algorithms, genuinely different costs, and the reason is nothing but <em>which direction you move in</em>. Down is cheap because the crowd is at the bottom. Up is expensive for exactly the same reason.</p>
+</section>
+
+<!-- ══════════════ 9 ══════════════ -->
+<section id="s9">
+  <h2><span class="snum">9</span>The real names</h2>
+  <p class="qline">Everything above, translated into the words your class and your notes will use.</p>
+
+  <p class="lead">You now know the ideas. All that's left is the vocabulary — and every term maps onto something you have already watched happen.</p>
+
+  <div class="glo">
+    <div class="ghead">What we called it here</div><div class="ghead">What the textbook calls it</div>
+    <div>The one rule</div><div>The <strong>max-heap property</strong> — written <code>A[PARENT(i)] ≥ A[i]</code>, which is just "boss ≥ report"</div>
+    <div>Boss of position i</div><div><code>PARENT(i) = ⌊i/2⌋</code> — those brackets mean "round down"</div>
+    <div>Reports of position i</div><div><code>LEFT(i) = 2i</code> and <code>RIGHT(i) = 2i+1</code></div>
+    <div>Sinking (section 4)</div><div><strong>MAX-HEAPIFY</strong> — the book says the value "floats down"</div>
+    <div>Building bottom-up (section 5)</div><div><strong>BUILD-MAX-HEAP</strong> — the loop that runs from <code>⌊n/2⌋</code> down to 1</div>
+    <div>Why we start at <code>⌊n/2⌋</code></div><div>Because positions <code>⌊n/2⌋+1</code> through <code>n</code> are exactly the leaves — the free ones</div>
+    <div>Sorting (section 6)</div><div><strong>HEAPSORT</strong></div>
+    <div>Shrinking the heap</div><div>Decrementing <code>A.heap-size</code>, which is why it differs from <code>A.length</code></div>
+    <div>Take the biggest (section 7)</div><div><strong>HEAP-EXTRACT-MAX</strong></div>
+    <div>Add a number (section 7)</div><div><strong>MAX-HEAP-INSERT</strong>, which leans on <strong>HEAP-INCREASE-KEY</strong> to do the climbing</div>
+    <div>"10 layers for 1,000 numbers"</div><div><code>Θ(lg n)</code> — the height of the tree, and the cost of every single operation</div>
+    <div>"Under 1 swap per number"</div><div><code>Θ(n)</code> — the surprising linear cost of building</div>
+    <div>Waiting-room example</div><div>A <strong>priority queue</strong> — the reason heaps show up again in Dijkstra, Prim and Huffman coding</div>
+  </div>
+
+  <div class="note">
+    <p><b>Where to go next.</b> Re-read <em>CLRS Ch6 — Heapsort (Notes)</em> now. The pseudocode boxes should read as descriptions of animations you have already watched, and the <code>Σ h/2ʰ = 2</code> derivation in §6.3 is just the bar chart in section 8 written in algebra.</p>
+    <p style="margin-bottom:0">Then try problems B1, B2 and B3 in the practice set — pure tracing, exactly what you did by clicking ▶ here, but with a pencil.</p>
+  </div>
+
+  <h3>If you remember only five things</h3>
+  <table>
+    <tr><th>#</th><th>The thing</th></tr>
+    <tr><td>1</td><td>A heap is a <strong>list</strong> read as a tree. Boss = <code>i÷2</code>, reports = <code>2i</code> and <code>2i+1</code>. Nothing is stored.</td></tr>
+    <tr><td>2</td><td>One rule: <strong>every boss ≥ both reports</strong>. Siblings are unordered. It is not sorted.</td></tr>
+    <tr><td>3</td><td>Therefore the <strong>biggest is always at position 1</strong>, free to read.</td></tr>
+    <tr><td>4</td><td>Every repair walks <strong>one straight path</strong> up or down, so it costs one layer's worth — about 10 steps for 1,000 items.</td></tr>
+    <tr><td>5</td><td>Building bottom-up is <strong>linear</strong>, because most circles are leaves and leaves cost nothing.</td></tr>
+  </table>
+</section>
+
+<footer>Made to sit alongside your CLRS Chapter 6 notes · every animation runs the same steps as the textbook algorithm</footer>
+</div>
+
+<script>
+"use strict";
+window.onerror=function(msg,src,line){
+  var b=document.createElement('div');
+  b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99;background:#d03b3b;color:#fff;'+
+    'padding:10px 14px;font:13px system-ui;';
+  b.textContent='This page hit a script error on your browser: '+msg+' (line '+line+'). '+
+    'Please send this message back so it can be fixed.';
+  document.body.appendChild(b);
+};
+/* ═══════════ theme ═══════════ */
+const tb=document.getElementById('themebtn');
+tb.onclick=()=>{
+  const cur=document.documentElement.getAttribute('data-theme');
+  const dark=cur? cur==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.setAttribute('data-theme', dark?'light':'dark');
+};
+
+/* ═══════════ heap core — mirrors the textbook exactly ═══════════
+   Arrays are 1-indexed: a[0] is an unused sentinel.            */
+const P=i=>i>>1, L=i=>2*i, R=i=>2*i+1;
+
+/* A "frame" is one paused moment: {a, n, roles, note, hot}
+   roles: {index: 'active'|'winner'|'swap'|'bad'|'sorted'|'out'}
+   hot:   [childIndex,...] edges to highlight                    */
+function frame(a,n,roles,note,hot){
+  return {a:a.slice(), n, roles:Object.assign({},roles), note, hot:(hot||[]).slice()};
+}
+
+/* Sink (MAX-HEAPIFY) — pushes frames onto `out` as it goes. */
+function sink(a,n,i,out,prefix){
+  prefix=prefix||"";
+  while(true){
+    const l=L(i), r=R(i);
+    let largest=i;
+    if(l<=n && a[l]>a[i]) largest=l;
+    if(r<=n && a[r]>a[largest]) largest=r;
+
+    const look={}; look[i]='active';
+    const kids=[];
+    if(l<=n){ look[l]=look[l]||'candidate'; kids.push(l); }
+    if(r<=n){ look[r]=look[r]||'candidate'; kids.push(r); }
+    if(l>n){
+      out.push(frame(a,n,look,prefix+"Position "+i+" has no reports — it's a leaf. Nothing to do.",[]));
+      return;
+    }
+    const kidTxt = (r<=n)
+      ? ("reports are "+a[l]+" and "+a[r])
+      : ("its only report is "+a[l]);
+    out.push(frame(a,n,look,prefix+"Look at "+a[i]+" at position "+i+". Its "+kidTxt+".",kids));
+
+    if(largest===i){
+      const ok={}; ok[i]='winner';
+      if(l<=n) ok[l]='candidate'; if(r<=n) ok[r]='candidate';
+      out.push(frame(a,n,ok,prefix+a[i]+" is already the biggest of the three. It stays. Done sinking.",kids));
+      return;
+    }
+    const win={}; win[i]='active'; win[largest]='winner';
+    if(l<=n && l!==largest) win[l]='candidate';
+    if(r<=n && r!==largest) win[r]='candidate';
+    out.push(frame(a,n,win,prefix+a[largest]+" is bigger than "+a[i]+", so "+a[largest]+" should be the boss here.",[largest]));
+
+    const sw={}; sw[i]='swap'; sw[largest]='swap';
+    out.push(frame(a,n,sw,prefix+"Swap them: "+a[largest]+" rises, "+a[i]+" falls to position "+largest+".",[largest]));
+
+    const t=a[i]; a[i]=a[largest]; a[largest]=t;
+    const after={}; after[largest]='active'; after[i]='winner';
+    out.push(frame(a,n,after,prefix+"Swapped. Now "+a[largest]+" sits at position "+largest+" — check it again there.",[largest]));
+    i=largest;
+  }
+}
+
+/* Climb (HEAP-INCREASE-KEY's loop) */
+function climb(a,i,out,prefix){
+  prefix=prefix||"";
+  while(i>1 && a[P(i)]<a[i]){
+    const look={}; look[i]='active'; look[P(i)]='candidate';
+    out.push(frame(a,a.length-1,look,prefix+a[i]+" at position "+i+" is bigger than its boss "+a[P(i)]+". It should move up.",[i]));
+    const sw={}; sw[i]='swap'; sw[P(i)]='swap';
+    out.push(frame(a,a.length-1,sw,prefix+"Swap with the boss.",[i]));
+    const t=a[i]; a[i]=a[P(i)]; a[P(i)]=t;
+    i=P(i);
+  }
+  const done={}; done[i]='winner';
+  if(i>1) done[P(i)]='candidate';
+  out.push(frame(a,a.length-1,done,
+    i===1 ? prefix+a[1]+" reached the top — it's the new biggest."
+          : prefix+"Its boss "+a[P(i)]+" is bigger, so it stops here. Rule restored.",
+    i>1?[i]:[]));
+  return i;
+}
+
+function buildFrames(vals){
+  const a=[null].concat(vals), n=vals.length, out=[];
+  out.push(frame(a,n,{},"A random list, folded into the tree shape. Most bosses are breaking the rule.",[]));
+  const firstBoss=n>>1;
+  const leafRoles={};
+  for(let i=firstBoss+1;i<=n;i++) leafRoles[i]='winner';
+  out.push(frame(a,n,leafRoles,"The bottom row ("+(n-firstBoss)+" of "+n+" circles) have no reports, so they already obey the rule. Free.",[]));
+  for(let i=firstBoss;i>=1;i--){
+    out.push(frame(a,n,{[i]:'active'},"Now fix position "+i+", working backwards. Everything below it is already sorted out.",[]));
+    sink(a,n,i,out,"");
+  }
+  out.push(frame(a,n,{},"Every boss now beats both reports. This is a heap — and "+a[1]+", the biggest, is on top.",[]));
+  return out;
+}
+
+function sortFrames(vals){
+  const a=[null].concat(vals); let n=vals.length; const out=[];
+  for(let i=n>>1;i>=1;i--) sink(a,n,i,[],"");      // build silently
+  out.push(frame(a,n,{},"Start from a finished heap. The biggest, "+a[1]+", is on top.",[]));
+  const total=n;
+  for(let i=n;i>=2;i--){
+    const roles={1:'swap',[i]:'swap'};
+    for(let k=i+1;k<=total;k++) roles[k]='sorted';
+    out.push(frame(a,total,roles,"Swap the top ("+a[1]+") with the last circle in the heap. "+a[1]+" is now in its final sorted place.",[]));
+    const t=a[1]; a[1]=a[i]; a[i]=t;
+    n=i-1;
+    const roles2={}; roles2[i]='sorted';
+    for(let k=i;k<=total;k++) roles2[k]='sorted';
+    out.push(frame(a,total,roles2,"Shrink the heap so it stops looking at "+a[i]+". "+(total-n)+" number"+(total-n>1?"s":"")+" sorted, "+n+" to go.",[]));
+    if(n>1){
+      const sub=[];
+      sink(a,n,1,sub,"");
+      for(const f of sub){
+        for(let k=n+1;k<=total;k++) f.roles[k]='sorted';
+        f.n=total;
+      }
+      out.push(...sub);
+    }
+  }
+  const fin={}; for(let k=1;k<=total;k++) fin[k]='sorted';
+  out.push(frame(a,total,fin,"Sorted — and it never used a second list. Every number ended up where it belongs.",[]));
+  return out;
+}
+
+/* ═══════════ rendering ═══════════ */
+const NODE_R=20, ROW_H=64, TOP=30;
+/* Set the viewBox AND the wrapper's aspect ratio. Never rely on height:auto. */
+function setBox(svg,W,H){
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+  svg.setAttribute('width',W);
+  svg.setAttribute('height',H);
+  const box=svg.parentNode;
+  if(box && box.classList && box.classList.contains('svgbox')){
+    box.style.paddingBottom=(H/W*100)+'%';
+  }
+}
+const roleFill={active:'var(--active)',winner:'var(--winner)',swap:'var(--swap)',bad:'var(--bad)'};
+
+function depthOf(i){ var d=0; while(i>1){ i=i>>1; d++; } return d; }
+
+function layout(n,W){
+  const pos={}; const maxD=n>0?depthOf(n):0;
+  for(let i=1;i<=n;i++){
+    const d=depthOf(i), slots=1<<d, k=i-slots;
+    pos[i]={x:(k+0.5)/slots*W, y:TOP+d*ROW_H, d};
+  }
+  return {pos,maxD};
+}
+
+function drawTree(svg,f,opts){
+  opts=opts||{};
+  const showN = opts.showAll ? f.a.length-1 : f.n;
+  const W=900, {pos,maxD}=layout(showN,W);
+  const H=TOP+maxD*ROW_H+NODE_R+18;
+  setBox(svg,W,H);
+  const hot=new Set(f.hot||[]);
+  let s='';
+  for(let i=2;i<=showN;i++){
+    const p=pos[P(i)],c=pos[i];
+    const cls = hot.has(i)?'edge hot':(f.roles[i]==='sorted'||f.roles[i]==='out'?'edge dim':'edge');
+    s+='<line class="'+cls+'" x1="'+p.x+'" y1="'+p.y+'" x2="'+c.x+'" y2="'+c.y+'"/>';
+  }
+  for(let i=1;i<=showN;i++){
+    const p=pos[i], role=f.roles[i]||'';
+    let fill='var(--card)', stroke='var(--rule)', tcol='var(--ink)', op=1, dash='';
+    if(roleFill[role]){ fill=roleFill[role]; stroke=roleFill[role]; tcol='#fff'; }
+    else if(role==='candidate'){ stroke='var(--active)'; }
+    else if(role==='sorted'){ fill='var(--grid)'; stroke='var(--grid)'; tcol='var(--ink2)'; op=.75; }
+    else if(role==='out'){ fill='transparent'; stroke='var(--grid)'; tcol='var(--muted)'; op=.5; dash=' stroke-dasharray="4 3"'; }
+    s+='<g class="nodec" transform="translate('+p.x+','+p.y+')" opacity="'+op+'"'+
+       (opts.clickable?' style="cursor:pointer" data-i="'+i+'"':'')+'>'+
+       '<circle class="nodeb" r="'+NODE_R+'" fill="'+fill+'" stroke="'+stroke+'"'+dash+'/>'+
+       '<text class="nodet" dy="0.35em" fill="'+tcol+'">'+f.a[i]+'</text>'+
+       (opts.idx!==false?'<text class="idxt" y="'+(NODE_R+13)+'">'+i+'</text>':'')+
+       '</g>';
+  }
+  svg.innerHTML=s;
+}
+
+function drawArr(el,f,opts){
+  opts=opts||{};
+  const total=f.a.length-1;
+  let s='';
+  for(let i=1;i<=total;i++){
+    let cls='cell';
+    const role=f.roles[i];
+    if(role==='active') cls+=' active';
+    else if(role==='winner') cls+=' winner';
+    else if(role==='swap') cls+=' swap';
+    else if(role==='bad') cls+=' bad';
+    else if(role==='sorted') cls+=' sorted';
+    else if(i>f.n) cls+=' out';
+    s+='<div class="cellw"><div class="'+cls+'">'+f.a[i]+'</div><div class="cix">'+i+'</div></div>';
+  }
+  el.innerHTML=s;
+}
+
+/* ═══════════ player ═══════════ */
+function makePlayer(cfg){
+  let frames=[], idx=0, timer=null;
+  const {svg,arr,narr,playBtn,backBtn,fwdBtn,scrub,stepLab,resetBtn,speed}=cfg;
+  function render(){
+    const f=frames[idx];
+    if(!f) return;
+    drawTree(svg,f,{showAll:cfg.showAll});
+    if(arr) drawArr(arr,f);
+    narr.textContent=f.note;
+    scrub.max=frames.length-1; scrub.value=idx;
+    stepLab.textContent='step '+(idx+1)+' / '+frames.length;
+    backBtn.disabled=idx===0; fwdBtn.disabled=idx===frames.length-1;
+    playBtn.textContent = timer ? '❚❚ Pause' : (idx===frames.length-1?'↺ Again':'▶ Play');
+  }
+  function stop(){ if(timer){clearInterval(timer);timer=null;} render(); }
+  function play(){
+    if(timer){ stop(); return; }
+    if(idx>=frames.length-1) idx=0;
+    timer=setInterval(()=>{ if(idx<frames.length-1){idx++;render();} else stop(); }, speed||1150);
+    render();
+  }
+  playBtn.onclick=play;
+  backBtn.onclick=()=>{stop(); if(idx>0){idx--;render();}};
+  fwdBtn.onclick=()=>{stop(); if(idx<frames.length-1){idx++;render();}};
+  scrub.oninput=()=>{stop(); idx=+scrub.value; render();};
+  if(resetBtn) resetBtn.onclick=()=>{stop(); idx=0; render();};
+  return {
+    load(fs){ stop(); frames=fs; idx=0; render(); },
+    goEnd(){ stop(); idx=frames.length-1; render(); },
+    play, render
+  };
+}
+
+/* ═══════════ 1 · the race ═══════════ */
+const raceDefs=[
+  {key:'messy', name:'Just a messy pile', desc:'Throw new patients on top. Search the whole pile when a doctor asks.'},
+  {key:'sorted',name:'Perfectly sorted list', desc:'Keep everyone in order at all times, so the most urgent is at the end.'},
+  {key:'heap',  name:'A heap', desc:'Sorted just enough: the most urgent is on top, the rest stay roughly arranged.'}
+];
+let raceState;
+const START_N=31;   // a waiting room with a realistic queue already in it
+function raceReset(){
+  raceState={n:START_N, work:{messy:0,sorted:0,heap:0}, ops:0};
+  raceDraw();
+}
+function raceLayers(n){ return n<1?1:Math.floor(Math.log2(n))+1; }
+function raceAdd(){
+  const n=raceState.n;
+  raceState.work.messy  += 1;                    // drop it anywhere
+  raceState.work.sorted += Math.ceil(n/2);       // shuffle half the queue along
+  raceState.work.heap   += raceLayers(n+1);      // climb one branch
+  raceState.n++; raceState.ops++;
+}
+function raceTake(){
+  const n=raceState.n;
+  if(n===0) return;
+  raceState.work.messy  += n;                    // check every single patient
+  raceState.work.sorted += 1;                    // already at the end
+  raceState.work.heap   += raceLayers(n);        // sink one branch
+  raceState.n--; raceState.ops++;
+}
+function raceDraw(){
+  const w=raceState.work, worst=Math.max(1,w.messy,w.sorted,w.heap);
+  const best=Math.min(w.messy,w.sorted,w.heap);
+  document.getElementById('raceCount').textContent =
+    raceState.ops===0 ? raceState.n+' patients already waiting — press a button.'
+    : raceState.n+' waiting · '+raceState.ops+' operation'+(raceState.ops>1?'s':'')+' so far';
+  document.getElementById('raceGrid').innerHTML = raceDefs.map(d=>{
+    const v=w[d.key], win = raceState.ops>0 && v===best;
+    return '<div class="race'+(win?' win':'')+'">'+
+      '<h4>'+d.name+'</h4><p class="desc">'+d.desc+'</p>'+
+      '<div class="row"><span>Total work</span><b>'+v+'</b></div>'+
+      '<div class="bar"><div class="fill" style="width:'+(v/worst*100)+'%"></div></div>'+
+      (win?'<div class="tag" style="margin-top:8px">cheapest so far</div>':'')+
+      '</div>';
+  }).join('');
+}
+document.getElementById('raceAdd').onclick=()=>{raceAdd();raceDraw();};
+document.getElementById('raceMax').onclick=()=>{raceTake();raceDraw();};
+document.getElementById('raceRun').onclick=()=>{
+  for(let k=0;k<20;k++){ (Math.random()<0.5 || raceState.n<4) ? raceAdd() : raceTake(); }
+  raceDraw();
+};
+document.getElementById('raceReset').onclick=raceReset;
+raceReset();
+
+/* ═══════════ 2 · the fold ═══════════ */
+const FOLD=[16,14,10,8,7,9,3,2,4,1];
+const foldF=frame([null].concat(FOLD),FOLD.length,{},"",[]);
+drawArr(document.getElementById('foldArr'),foldF);
+drawArr(document.getElementById('foldArr2'),foldF);
+const foldSvg=document.getElementById('foldSvg');
+let folded=false;
+function foldFlat(){
+  const W=900; let s='';
+  for(let i=1;i<=FOLD.length;i++){
+    const x=(i-0.5)/FOLD.length*W;
+    s+='<g class="nodec" transform="translate('+x+','+TOP+')">'+
+       '<circle class="nodeb" r="'+NODE_R+'" fill="var(--card)" stroke="var(--rule)"/>'+
+       '<text class="nodet" dy="0.35em" fill="var(--ink)">'+FOLD[i-1]+'</text>'+
+       '<text class="idxt" y="'+(NODE_R+13)+'">'+i+'</text></g>';
+  }
+  setBox(foldSvg,900,110);
+  foldSvg.innerHTML=s;
+}
+function foldTree(){ drawTree(foldSvg,foldF,{clickable:true}); }
+foldFlat();
+document.getElementById('foldBtn').onclick=()=>{
+  folded=!folded;
+  if(folded){ foldTree(); document.getElementById('foldBtn').textContent='Unfold it';
+    document.getElementById('foldNarr').textContent='Same ten numbers, same order — just drawn in layers. Click any circle.'; }
+  else { foldFlat(); document.getElementById('foldBtn').textContent='Fold it up';
+    document.getElementById('foldNarr').textContent='A plain list of ten numbers. Nothing clever about it.'; }
+};
+foldSvg.addEventListener('click',e=>{
+  const g=e.target.closest('[data-i]'); if(!g) return;
+  const i=+g.dataset.i, n=FOLD.length;
+  const bits=[];
+  bits.push('You are at position '+i+' holding '+FOLD[i-1]+'.');
+  if(i===1) bits.push('You are the top — no boss.');
+  else bits.push('Boss: '+i+' ÷ 2 = '+P(i)+' (holding '+FOLD[P(i)-1]+').');
+  const kids=[];
+  if(L(i)<=n) kids.push(i+'×2 = '+L(i)+' ('+FOLD[L(i)-1]+')');
+  if(R(i)<=n) kids.push(i+'×2+1 = '+R(i)+' ('+FOLD[R(i)-1]+')');
+  bits.push(kids.length? 'Reports: '+kids.join(' and ')+'.' : 'No reports — you are a leaf.');
+  document.getElementById('foldNarr').textContent=bits.join(' ');
+  const roles={}; roles[i]='active';
+  if(i>1) roles[P(i)]='candidate';
+  if(L(i)<=n) roles[L(i)]='winner';
+  if(R(i)<=n) roles[R(i)]='winner';
+  const f2=frame(foldF.a,n,roles,"",[L(i),R(i)].filter(k=>k<=n).concat(i>1?[i]:[]));
+  drawTree(foldSvg,f2,{clickable:true});
+  drawArr(document.getElementById('foldArr2'),f2);
+});
+
+/* ═══════════ 3 · spot the break + two valid heaps ═══════════ */
+const quizSvg=document.getElementById('quizSvg'), quizNarr=document.getElementById('quizNarr');
+let quizArr,quizBad;
+function quizMake(){
+  const n=9, vals=[];
+  const pool=[]; while(pool.length<n) { const v=2+Math.floor(Math.random()*60); if(!pool.includes(v)) pool.push(v); }
+  const a=[null].concat(pool);
+  for(let i=n>>1;i>=1;i--) sink(a,n,i,[],"");        // make a real heap
+  // break exactly one boss/report pair by swapping a boss with a report
+  const bosses=[]; for(let i=1;i<=n>>1;i++) bosses.push(i);
+  const b=bosses[Math.floor(Math.random()*bosses.length)];
+  const kid = (R(b)<=n && Math.random()<.5)? R(b) : L(b);
+  const t=a[b]; a[b]=a[kid]; a[kid]=t;
+  // guarantee it really is broken (equal values could hide it)
+  if(!(a[b]<a[kid])){ a[kid]=a[b]+1+Math.floor(Math.random()*9); }
+  quizArr=a; quizBad=b;
+  drawTree(quizSvg,frame(a,n,{},"",[]),{clickable:true});
+  quizNarr.textContent='Find the boss who is smaller than one of their reports, and click it.';
+}
+quizSvg.addEventListener('click',e=>{
+  const g=e.target.closest('[data-i]'); if(!g) return;
+  const i=+g.dataset.i, n=quizArr.length-1, a=quizArr;
+  const roles={};
+  if(i===quizBad){
+    roles[i]='winner';
+    const kid=(R(i)<=n && a[R(i)]>a[i])?R(i):L(i);
+    roles[kid]='winner';
+    quizNarr.textContent='Correct. Boss '+a[i]+' at position '+i+' is smaller than its report '+a[kid]+' at position '+kid+'. Every other pair is fine.';
+  } else {
+    roles[i]='bad';
+    const kids=[]; if(L(i)<=n) kids.push(a[L(i)]); if(R(i)<=n) kids.push(a[R(i)]);
+    quizNarr.textContent = kids.length
+      ? 'Not this one. '+a[i]+' at position '+i+' beats '+kids.join(' and ')+', so it obeys the rule.'
+      : 'Position '+i+' is a leaf — it has no reports, so it can never break the rule. Look at a circle with something below it.';
+  }
+  drawTree(quizSvg,frame(a,n,roles,"",[]),{clickable:true});
+});
+document.getElementById('quizNew').onclick=quizMake;
+quizMake();
+
+/* two different valid heaps of the same six numbers */
+(function(){
+  const svg=document.getElementById('twoSvg'), W=900;
+  const A=[9,8,7,3,4,5], B=[9,7,8,4,3,5];   // both valid, same multiset
+  function mini(vals,ox,label){
+    const n=vals.length; let s='';
+    const sub=260, {pos}=layout(n,sub);
+    for(let i=2;i<=n;i++){
+      const p=pos[P(i)],c=pos[i];
+      s+='<line class="edge" x1="'+(p.x+ox)+'" y1="'+(p.y+18)+'" x2="'+(c.x+ox)+'" y2="'+(c.y+18)+'"/>';
+    }
+    for(let i=1;i<=n;i++){
+      const p=pos[i];
+      s+='<g transform="translate('+(p.x+ox)+','+(p.y+18)+')">'+
+         '<circle class="nodeb" r="18" fill="var(--card)" stroke="var(--rule)"/>'+
+         '<text class="nodet" dy="0.35em" fill="var(--ink)">'+vals[i-1]+'</text></g>';
+    }
+    s+='<text x="'+(ox+sub/2)+'" y="18" text-anchor="middle" style="font:600 13px system-ui;fill:var(--ink2)">'+label+'</text>';
+    s+='<text x="'+(ox+sub/2)+'" y="228" text-anchor="middle" style="font:12px ui-monospace,monospace;fill:var(--muted)">as a list: '+vals.join(', ')+'</text>';
+    return s;
+  }
+  setBox(svg,900,244);
+  svg.innerHTML = mini(A,80,'Valid heap')+mini(B,545,'Also a valid heap')+
+    '<text x="450" y="110" text-anchor="middle" style="font:600 22px system-ui;fill:var(--muted)">≠</text>';
+})();
+
+/* ═══════════ 4 · sinking ═══════════ */
+const sinkPlayer=makePlayer({
+  svg:document.getElementById('sinkSvg'), arr:document.getElementById('sinkArr'),
+  narr:document.getElementById('sinkNarr'), playBtn:document.getElementById('sinkPlay'),
+  backBtn:document.getElementById('sinkBack'), fwdBtn:document.getElementById('sinkFwd'),
+  scrub:document.getElementById('sinkScrub'), stepLab:document.getElementById('sinkStep'),
+  resetBtn:document.getElementById('sinkReset'), speed:1250
+});
+(function(){
+  const vals=[16,4,10,14,7,9,3,2,8,1], a=[null].concat(vals), n=vals.length, out=[];
+  out.push(frame(a,n,{2:'active'},"Everything here obeys the rule except position 2, holding 4 — it is smaller than its reports. Press Play.",[]));
+  sink(a,n,2,out,"");
+  out.push(frame(a,n,{},"Fixed. 4 travelled from the second layer down to the bottom, one swap per layer.",[]));
+  sinkPlayer.load(out);
+})();
+
+/* ═══════════ 5 · building ═══════════ */
+const buildPlayer=makePlayer({
+  svg:document.getElementById('buildSvg'), arr:document.getElementById('buildArr'),
+  narr:document.getElementById('buildNarr'), playBtn:document.getElementById('buildPlay'),
+  backBtn:document.getElementById('buildBack'), fwdBtn:document.getElementById('buildFwd'),
+  scrub:document.getElementById('buildScrub'), stepLab:document.getElementById('buildStep'),
+  resetBtn:document.getElementById('buildReset'), speed:1000
+});
+function parseVals(str,fallback){
+  const v=(str||'').split(/[,\s]+/).map(x=>parseInt(x,10)).filter(x=>!isNaN(x)).slice(0,15);
+  return v.length>=2? v : fallback;
+}
+let buildVals=[4,1,3,2,16,9,10,14,8,7];
+function buildLoad(){ buildPlayer.load(buildFrames(buildVals)); }
+buildLoad();
+document.getElementById('buildGo').onclick=()=>{
+  buildVals=parseVals(document.getElementById('buildInput').value,buildVals);
+  document.getElementById('buildInput').value=buildVals.join(', ');
+  buildLoad(); buildPlayer.play();
+};
+document.getElementById('buildRand').onclick=()=>{
+  const n=8+Math.floor(Math.random()*5);
+  buildVals=Array.from({length:n},()=>1+Math.floor(Math.random()*40));
+  document.getElementById('buildInput').value=buildVals.join(', ');
+  buildLoad(); buildPlayer.play();
+};
+
+/* the wrong way — top-down */
+document.getElementById('wrongBtn').onclick=()=>{
+  const a=[null].concat(buildVals), n=buildVals.length;
+  for(let i=1;i<=n>>1;i++) sink(a,n,i,[],"");     // forwards: breaks the precondition
+  const roles={}; let broken=0;
+  for(let i=2;i<=n;i++) if(a[P(i)]<a[i]){ roles[i]='bad'; roles[P(i)]='bad'; broken++; }
+  drawTree(document.getElementById('wrongSvg'),frame(a,n,roles,"",[]),{});
+  document.getElementById('wrongNarr').textContent = broken
+    ? broken+' pair'+(broken>1?'s':'')+' still broken (marked red). The top-down pass moved values around but left the rule violated — and nothing goes back to re-check.'
+    : 'This particular list happens to survive top-down — try a different one above, most do not. The point stands: top-down has no guarantee, bottom-up always works.';
+};
+document.getElementById('wrongNarr').textContent='Press the button to run the same list top-down instead.';
+(function(){ // initial static render of the wrong-way panel
+  const a=[null].concat(buildVals), n=buildVals.length;
+  drawTree(document.getElementById('wrongSvg'),frame(a,n,{},"",[]),{});
+})();
+
+/* ═══════════ 6 · sorting ═══════════ */
+const sortPlayer=makePlayer({
+  svg:document.getElementById('sortSvg'), arr:document.getElementById('sortArr'),
+  narr:document.getElementById('sortNarr'), playBtn:document.getElementById('sortPlay'),
+  backBtn:document.getElementById('sortBack'), fwdBtn:document.getElementById('sortFwd'),
+  scrub:document.getElementById('sortScrub'), stepLab:document.getElementById('sortStep'),
+  resetBtn:document.getElementById('sortReset'), speed:900, showAll:true
+});
+sortPlayer.load(sortFrames([4,1,3,2,16,9,10,14,8,7]));
+
+/* ═══════════ 7 · playground ═══════════ */
+let pqArr=[null,16,14,10,8,7,9];
+const pqPlayer=makePlayer({
+  svg:document.getElementById('pqSvg'), arr:document.getElementById('pqArr'),
+  narr:document.getElementById('pqNarr'), playBtn:document.getElementById('pqPlay'),
+  backBtn:document.getElementById('pqBack'), fwdBtn:document.getElementById('pqFwd'),
+  scrub:document.getElementById('pqScrub'), stepLab:document.getElementById('pqStep'), speed:1050
+});
+function pqShow(note){
+  pqPlayer.load([frame(pqArr,pqArr.length-1,{},note||("A heap of "+(pqArr.length-1)+". The biggest, "+pqArr[1]+", is on top."),[])]);
+}
+pqShow();
+document.getElementById('pqAdd').onclick=()=>{
+  const v=parseInt(document.getElementById('pqVal').value,10);
+  if(isNaN(v)) return;
+  if(pqArr.length>15){ pqShow("That's full enough for one screen — take a few out first."); return; }
+  const a=pqArr.slice(), out=[];
+  a.push(v);
+  const i=a.length-1;
+  out.push(frame(a,i,{[i]:'swap'},"Drop "+v+" into the first free slot at the bottom — position "+i+".",[]));
+  const landed=climb(a,i,out,"");
+  out.push(frame(a,a.length-1,{},
+    landed===i ? "Done — "+v+" was already smaller than its boss, so it never moved. The rule still holds."
+               : "Done. "+v+" climbed from position "+i+" up to position "+landed+". The rule holds everywhere again.",[]));
+  pqArr=a; pqPlayer.load(out); pqPlayer.play();
+  document.getElementById('pqVal').value=1+Math.floor(Math.random()*30);
+};
+document.getElementById('pqTake').onclick=()=>{
+  if(pqArr.length<=2){ pqShow("Only one left — reset to try again."); return; }
+  const a=pqArr.slice(), out=[], top=a[1], n0=a.length-1;
+  out.push(frame(a,n0,{1:'swap'},"The biggest is "+top+", sitting on top. Hand it over.",[]));
+  const last=a[n0];
+  a[1]=last; a.pop();
+  const n=a.length-1;
+  out.push(frame(a,n,{1:'active'},"That leaves a hole at the top. Move the last circle ("+last+") up to fill it — now the rule is broken at the top.",[]));
+  sink(a,n,1,out,"");
+  out.push(frame(a,n,{},"Repaired. "+top+" is gone, "+a[1]+" is the new biggest.",[]));
+  pqArr=a; pqPlayer.load(out); pqPlayer.play();
+};
+document.getElementById('pqReset').onclick=()=>{ pqArr=[null,16,14,10,8,7,9]; pqShow(); };
+
+/* ═══════════ 8 · why building is cheap ═══════════ */
+(function(){
+  const n=15, D=3;                                  // 15 nodes = 4 rows, depths 0..3
+  const rowName=d=>['the top row','2nd row','3rd row','bottom row'][d];
+  const ramp=['var(--seq5)','var(--seq4)','var(--seq3)','var(--seq2)'];
+  const countAtDepth=d=>Math.min(1<<d, n-((1<<d)-1));
+
+  // Chart A — sinking: a circle at depth d can fall (D - d) steps.
+  const fall=[]; for(let d=0;d<=D;d++){ const c=countAtDepth(d); fall.push({d,c,steps:D-d,work:c*(D-d)}); }
+  // Chart B — climbing: a circle at depth d must climb d steps.
+  const climbR=[]; for(let d=0;d<=D;d++){ const c=countAtDepth(d); climbR.push({d,c,steps:d,work:c*d}); }
+
+  const maxW=Math.max(...fall.map(r=>r.work),...climbR.map(r=>r.work),1);
+  const bar=r=>'<div class="brow">'+
+      '<div class="blab">'+rowName(r.d)+'</div>'+
+      '<div class="btrack"><div class="bfill" style="width:'+(r.work/maxW*100)+'%;background:'+ramp[r.d]+'"></div></div>'+
+      '<div class="bval">'+r.c+' × '+r.steps+' = <strong style="color:var(--ink)">'+r.work+'</strong></div>'+
+      '</div>';
+
+  // bottom row printed last in both, so the two charts line up visually
+  document.getElementById('fallBars').innerHTML  = fall.map(bar).join('');
+  document.getElementById('climbBars').innerHTML = climbR.map(bar).join('');
+
+  const fallTotal=fall.reduce((s,r)=>s+r.work,0);
+  const climbTotal=climbR.reduce((s,r)=>s+r.work,0);
+  document.getElementById('fallTotal').textContent =
+    'Total: '+fallTotal+' swaps at the very most, to organise '+n+' numbers — under one swap each.';
+  document.getElementById('climbTotal').textContent = climbTotal+' swaps (against '+fallTotal+')';
+})();
+</script>
+</body>
+</html>

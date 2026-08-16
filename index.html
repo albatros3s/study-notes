@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jinsan's Study Notes</title>
+<style>
+/* Palette matches the lesson pages so everything feels like one site */
+:root{
+  color-scheme: light;
+  --plane:#f9f9f7; --card:#ffffff;
+  --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --navy:#1f3a5f; --blueln:#2e6da4; --bluebg:#eaf1f8;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --plane:#0d0d0d; --card:#1f1f1e;
+    --ink:#ffffff; --ink2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --navy:#cfe0f2; --blueln:#7fb2e0; --bluebg:#16283c;
+  }
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--plane); color:var(--ink);
+  font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px 90px}
+
+header{padding:52px 0 26px;text-align:center;border-bottom:2px solid var(--blueln)}
+h1{font-size:34px;line-height:1.15;margin:0 0 10px;color:var(--navy);letter-spacing:-.02em}
+.sub{color:var(--blueln);font-style:italic;font-size:16px;margin:0}
+
+.subject{margin-top:40px}
+.subject h2{
+  font-size:14px;text-transform:uppercase;letter-spacing:.12em;
+  color:var(--muted);margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid var(--grid);
+}
+.cards{display:grid;gap:14px}
+a.card{
+  display:block;background:var(--card);border:1px solid var(--grid);border-radius:14px;
+  padding:18px 20px;text-decoration:none;color:inherit;
+  transition:border-color .15s ease, transform .15s ease;
+}
+a.card:hover,a.card:focus-visible{border-color:var(--blueln);transform:translateY(-1px)}
+a.card:active{transform:translateY(0)}
+.tag{
+  display:inline-block;font-size:12px;color:var(--blueln);background:var(--bluebg);
+  border-radius:999px;padding:3px 10px;margin:0 0 10px;
+}
+a.card h3{font-size:19px;margin:0 0 6px;color:var(--navy)}
+a.card p.desc{margin:0;color:var(--ink2);font-size:14.5px}
+
+footer{margin-top:70px;text-align:center;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Jinsan&rsquo;s Study Notes</h1>
+  <p class="sub">Lessons I can come back to anytime, on any device.</p>
+</header>
+
+<main>
+
+  <section class="subject">
+    <h2>Algorithms</h2>
+    <div class="cards">
+
+      <a class="card" href="algorithms/heaps.html">
+        <span class="tag">CLRS Ch. 6 &middot; Interactive</span>
+        <h3>Heaps, from zero</h3>
+        <p class="desc">Binary heaps step by step: the array-as-tree trick, MAX&#8209;HEAPIFY,
+        building a heap, and heapsort &mdash; with visuals you can click through.</p>
+      </a>
+
+      <!-- ═══════════ HOW TO ADD A LESSON ═══════════
+           1. Save the lesson as an .html file inside a subject folder,
+              e.g.  algorithms/quicksort.html
+           2. Copy the <a class="card"> block above, paste it here, and
+              change the href, tag, title, and description.
+           3. New subject? Copy the whole <section class="subject"> block
+              below this one and give it its own name.
+      ═══════════════════════════════════════════════ -->
+
+    </div>
+  </section>
+
+</main>
+
+<footer>Updated whenever a new lesson is ready.</footer>
+
+</div>
+</body>
+</html>
