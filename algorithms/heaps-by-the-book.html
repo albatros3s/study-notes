@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heaps, by the book — pseudocode, proofs and costs</title>
+<style>
+:root{
+  color-scheme: light;
+  --surface:#fcfcfb; --plane:#f9f9f7; --card:#ffffff;
+  --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --rule:#c3c2b7; --ring:rgba(11,11,11,.10);
+  --active:#2a78d6; --swap:#eb6834; --winner:#1baf7a; --bad:#d03b3b;
+  --seq1:#cde2fb; --seq2:#9ec5f4; --seq3:#5598e7; --seq4:#2a78d6; --seq5:#184f95;
+  --navy:#1f3a5f; --blueln:#2e6da4; --bluebg:#eaf1f8;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --surface:#1a1a19; --plane:#0d0d0d; --card:#1f1f1e;
+    --ink:#ffffff; --ink2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --rule:#383835; --ring:rgba(255,255,255,.12);
+    --active:#3987e5; --swap:#d95926; --winner:#199e70; --bad:#e05a5a;
+    --seq1:#104281; --seq2:#184f95; --seq3:#256abf; --seq4:#3987e5; --seq5:#86b6ef;
+    --navy:#cfe0f2; --blueln:#7fb2e0; --bluebg:#16283c;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --surface:#1a1a19; --plane:#0d0d0d; --card:#1f1f1e;
+  --ink:#ffffff; --ink2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --rule:#383835; --ring:rgba(255,255,255,.12);
+  --active:#3987e5; --swap:#d95926; --winner:#199e70; --bad:#e05a5a;
+  --seq1:#104281; --seq2:#184f95; --seq3:#256abf; --seq4:#3987e5; --seq5:#86b6ef;
+  --navy:#cfe0f2; --blueln:#7fb2e0; --bluebg:#16283c;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--plane); color:var(--ink);
+  font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px 100px}
+
+header{padding:56px 0 28px;text-align:center;border-bottom:2px solid var(--blueln);margin-bottom:8px}
+h1{font-size:38px;line-height:1.15;margin:0 0 10px;color:var(--navy);letter-spacing:-.02em}
+.sub{color:var(--blueln);font-style:italic;font-size:17px;margin:0 0 14px}
+.kicker{color:var(--muted);font-size:13px;margin:0}
+.kicker a{color:var(--blueln)}
+.themebtn{position:fixed;top:14px;right:14px;z-index:60;border:1px solid var(--ring);background:var(--card);
+  color:var(--ink2);border-radius:999px;padding:7px 13px;font-size:12px;cursor:pointer;font-family:inherit}
+.themebtn:hover{border-color:var(--blueln);color:var(--ink)}
+
+nav{position:sticky;top:0;z-index:50;background:var(--plane);border-bottom:1px solid var(--grid);
+  margin:0 -20px 34px;padding:9px 20px;overflow-x:auto;white-space:nowrap;scrollbar-width:thin}
+nav a{display:inline-block;color:var(--ink2);text-decoration:none;font-size:13px;padding:5px 11px;
+  border-radius:7px;margin-right:2px}
+nav a:hover{background:var(--bluebg);color:var(--navy)}
+
+section{margin:0 0 60px;scroll-margin-top:60px}
+.snum{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;
+  background:var(--navy);color:var(--plane);font-size:15px;font-weight:700;margin-right:11px;flex:none}
+h2{display:flex;align-items:center;font-size:26px;margin:0 0 6px;color:var(--navy);letter-spacing:-.01em;line-height:1.25}
+.qline{color:var(--blueln);font-size:15px;font-style:italic;margin:0 0 20px;padding-left:41px}
+h3{font-size:17px;margin:30px 0 9px;color:var(--ink)}
+p{margin:0 0 15px;color:var(--ink2)}
+p.lead{color:var(--ink);font-size:17px}
+strong{color:var(--ink);font-weight:650}
+.card{background:var(--card);border:1px solid var(--ring);border-radius:13px;padding:20px;margin:20px 0}
+.note{background:var(--bluebg);border-left:4px solid var(--blueln);border-radius:0 10px 10px 0;
+  padding:15px 18px;margin:20px 0}
+.note b{color:var(--navy)}
+.note p:last-child{margin-bottom:0}
+.aha{background:var(--card);border:1px solid var(--ring);border-left:4px solid var(--winner);
+  border-radius:0 10px 10px 0;padding:15px 18px;margin:20px 0}
+.aha .lab{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--winner);font-weight:700;
+  display:block;margin-bottom:5px}
+.aha p:last-child{margin-bottom:0}
+code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.9em;
+  background:var(--bluebg);padding:1px 6px;border-radius:5px;color:var(--navy)}
+
+/* contract card */
+.contract{border:1px solid var(--ring);border-radius:11px;overflow:hidden;margin:18px 0}
+.contract>div{display:grid;grid-template-columns:120px 1fr;border-bottom:1px solid var(--grid)}
+.contract>div:last-child{border-bottom:none}
+.contract .k{background:var(--card);padding:10px 14px;font-weight:650;color:var(--navy);font-size:13.5px}
+.contract .v{padding:10px 14px;color:var(--ink2);font-size:14.5px}
+
+/* stage + duo (code beside picture) */
+.stage{background:var(--surface);border:1px solid var(--ring);border-radius:13px;padding:14px 14px 16px;margin:16px 0}
+.duo{display:grid;grid-template-columns:330px 1fr;gap:14px;align-items:start}
+@media (max-width:860px){ .duo{grid-template-columns:1fr} }
+.code{background:var(--card);border:1px solid var(--ring);border-radius:10px;padding:10px 0;
+  font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.8px;line-height:1.5;overflow-x:auto}
+.code .cl{display:flex;gap:9px;padding:1px 12px;white-space:pre;color:var(--ink2);
+  border-left:3px solid transparent}
+.code .cl .ln{color:var(--muted);min-width:16px;text-align:right;flex:none;user-select:none}
+.code .cl.hd{color:var(--navy);font-weight:700;border-left:none;padding-top:5px}
+.code .cl.on{background:var(--bluebg);border-left-color:var(--active);color:var(--ink)}
+.code .cl.on .ln{color:var(--active);font-weight:700}
+.codecap{font-size:12px;color:var(--muted);margin:8px 12px 0;font-family:system-ui,sans-serif;white-space:normal}
+
+/* static code block (unsynced) */
+pre.plain{background:var(--card);border:1px solid var(--ring);border-radius:10px;padding:13px 16px;
+  font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.8px;line-height:1.55;
+  overflow-x:auto;color:var(--ink2);margin:14px 0}
+pre.plain b{color:var(--navy);font-weight:700}
+details{border:1px solid var(--ring);border-radius:11px;background:var(--card);margin:14px 0;overflow:hidden}
+details summary{cursor:pointer;padding:12px 16px;font-weight:600;color:var(--navy);font-size:14.5px;
+  list-style:none;display:flex;align-items:center;gap:8px}
+details summary::before{content:"▸";transition:transform .15s;color:var(--blueln)}
+details[open] summary::before{transform:rotate(90deg)}
+details>div{padding:0 16px 14px}
+
+.svgbox{position:relative;width:100%;height:0;overflow:visible}
+.svgbox>svg{position:absolute;top:0;left:0;width:100%;height:100%;display:block;overflow:visible}
+.nodec{transition:transform .34s cubic-bezier(.4,0,.2,1)}
+.nodeb{transition:fill .2s,stroke .2s;stroke-width:2}
+.nodet{font:600 15px system-ui,sans-serif;text-anchor:middle;pointer-events:none;transition:fill .2s}
+.idxt{font:11px system-ui,sans-serif;text-anchor:middle;fill:var(--muted)}
+.edge{stroke:var(--rule);stroke-width:2;fill:none;transition:stroke .2s,stroke-width .2s}
+.edge.hot{stroke:var(--active);stroke-width:3}
+.edge.dim{stroke:var(--grid)}
+
+.arow{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.cellw{display:flex;flex-direction:column;align-items:center;gap:3px}
+.cell{width:42px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:9px;
+  border:2px solid var(--rule);background:var(--card);font-weight:650;font-size:14px;color:var(--ink);
+  transition:all .22s}
+.cell.active{border-color:var(--active);background:var(--active);color:#fff}
+.cell.winner{border-color:var(--winner);background:var(--winner);color:#fff}
+.cell.swap{border-color:var(--swap);background:var(--swap);color:#fff}
+.cell.bad{border-color:var(--bad);background:var(--bad);color:#fff}
+.cell.out{border-style:dashed;border-color:var(--grid);background:transparent;color:var(--muted);opacity:.65}
+.cell.sorted{border-color:var(--grid);background:var(--grid);color:var(--ink2);opacity:.85}
+.cix{font-size:11px;color:var(--muted)}
+
+.narr{min-height:50px;display:flex;align-items:center;gap:11px;margin-top:13px;padding:11px 14px;
+  background:var(--card);border:1px solid var(--ring);border-radius:10px;font-size:15px;color:var(--ink)}
+.narr .dot{width:9px;height:9px;border-radius:50%;background:var(--active);flex:none}
+.player{display:flex;align-items:center;gap:9px;margin-top:11px;flex-wrap:wrap}
+button{font-family:inherit;font-size:16px;border-radius:9px;border:1px solid var(--ring);
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;
+  background:var(--card);color:var(--ink);padding:8px 14px;cursor:pointer;transition:all .15s}
+button:hover:not(:disabled){border-color:var(--blueln);background:var(--bluebg)}
+button:disabled{opacity:.35;cursor:default}
+button.primary{background:var(--navy);color:var(--plane);border-color:var(--navy);font-weight:600;min-width:104px}
+button.primary:hover:not(:disabled){opacity:.88;background:var(--navy);color:var(--plane)}
+.scrub{flex:1;min-width:120px;accent-color:var(--blueln);height:30px;touch-action:manipulation}
+.stepn{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:74px;text-align:right}
+.legend{display:flex;gap:15px;flex-wrap:wrap;margin-top:11px;font-size:12.5px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:4px;flex:none}
+.inputs{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:11px;font-size:13.5px;color:var(--ink2)}
+
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14.5px}
+th{background:var(--navy);color:var(--plane);text-align:left;padding:9px 12px;font-weight:600;font-size:13.5px}
+td{padding:9px 12px;border-bottom:1px solid var(--grid);color:var(--ink2)}
+tr:last-child td{border-bottom:none}
+td:first-child{color:var(--ink);font-weight:600}
+.bars{margin:16px 0}
+.brow{display:grid;grid-template-columns:150px 1fr 150px;align-items:center;gap:11px;margin-bottom:7px;font-size:13.5px}
+.blab{color:var(--ink2);text-align:right}
+.btrack{background:var(--grid);border-radius:4px;height:22px;position:relative;overflow:hidden}
+.bfill{height:100%;border-radius:4px;transition:width .5s}
+.bval{color:var(--ink2);font-variant-numeric:tabular-nums;font-size:12.5px}
+.math{background:var(--card);border:1px solid var(--ring);border-radius:10px;padding:14px 18px;margin:14px 0;
+  font-size:15.5px;color:var(--ink);text-align:center;overflow-x:auto}
+.math .step{display:block;margin:6px 0}
+.math .why{font-size:12.5px;color:var(--muted)}
+@media (hover:none){
+  button:hover:not(:disabled){border-color:var(--ring);background:var(--card)}
+  nav a:hover{background:transparent;color:var(--ink2)}
+  button{padding:11px 16px}
+  .cell{width:38px;height:36px}
+}
+footer{text-align:center;color:var(--muted);font-size:13px;padding-top:34px;border-top:1px solid var(--grid)}
+footer a{color:var(--blueln)}
+@media (max-width:620px){
+  h1{font-size:29px} h2{font-size:21px} .qline{padding-left:0}
+  .cell{width:34px;height:32px;font-size:12.5px}
+  .brow{grid-template-columns:96px 1fr 110px;font-size:12px}
+  .contract>div{grid-template-columns:96px 1fr}
+}
+</style>
+</head>
+<body>
+<button class="themebtn" id="themebtn">◑ theme</button>
+<div class="wrap">
+
+<header>
+  <h1>Heaps, by the book</h1>
+  <p class="sub">The formal pass — pseudocode, proofs and costs, synced to the pictures you already know</p>
+  <p class="kicker">Stage 3 of the <a href="heaps-guide.html">Heaps Study Guide</a> · CLRS §6.1–6.5 · every trace below is a textbook figure</p>
+</header>
+
+<nav>
+  <a href="#s1">1 · Reading code</a>
+  <a href="#s2">2 · MAX-HEAPIFY</a>
+  <a href="#s3">3 · BUILD-MAX-HEAP</a>
+  <a href="#s4">4 · HEAPSORT</a>
+  <a href="#s5">5 · The queue ops</a>
+  <a href="#s6">6 · Python</a>
+  <a href="#s7">7 · What now</a>
+</nav>
+
+<!-- ══════════════ 1 ══════════════ -->
+<section id="s1">
+  <h2><span class="snum">1</span>How to read this page</h2>
+  <p class="qline">Same animations as stages 1 and 2 — but now the code runs beside them, line by line.</p>
+
+  <p class="lead">In stages 1 and 2 you watched circles sink and climb. Here's the secret: every one of those animations was secretly <strong>running CLRS pseudocode</strong>. On this page the code panel sits next to each animation, and the line currently executing <strong>lights up</strong> as its effect plays out in the tree. Watch the same step from four angles at once: the tree, the array, the code line, and a sentence saying why.</p>
+
+  <h3>Conventions, once</h3>
+  <p>Arrays are <strong>1-indexed</strong> — the root lives at <code>A[1]</code> (0-indexed formulas are a practice-room problem). Navigation is pure arithmetic, no pointers stored anywhere:</p>
+  <div class="math">
+    PARENT(i) = ⌊i/2⌋ &nbsp;&nbsp;·&nbsp;&nbsp; LEFT(i) = 2i &nbsp;&nbsp;·&nbsp;&nbsp; RIGHT(i) = 2i + 1
+    <span class="why">on real hardware: a right shift, a left shift, and a left shift plus one — Θ(1) each</span>
+  </div>
+  <p>And a heap array carries <strong>two different sizes</strong>. Confusing them is the classic lost mark:</p>
+  <table>
+    <tr><th>Attribute</th><th>Meaning</th></tr>
+    <tr><td><code>A.length</code></td><td>How many slots the array physically has. Never changes.</td></tr>
+    <tr><td><code>A.heap-size</code></td><td>How many leading slots currently count as the heap. Only <code>A[1 .. heap-size]</code> must obey the rule; everything past it is invisible to every procedure.</td></tr>
+  </table>
+  <p>Heapsort lives entirely in the gap between the two: sorted elements get parked past <code>heap-size</code>, still inside the array — that's what makes it in-place. Every child access below is guarded by <code>≤ A.heap-size</code>; those guards are what keep the sorted region safe.</p>
+
+  <div class="note">
+    <p><b>Three facts you'll see cited constantly</b> (proofs are practice-room problems C1 and C2):</p>
+    <p>① An n-element heap has height <strong>⌊lg n⌋</strong> — because 2<sup>h</sup> ≤ n ≤ 2<sup>h+1</sup>−1.<br>
+    ② The leaves are exactly indices <strong>⌊n/2⌋+1 … n</strong> — about half of all nodes, already tiny valid heaps for free.<br>
+    ③ In any subtree, the subtree's root holds its largest value — chain <code>A[x] ≤ A[parent(x)] ≤ …</code> upward.</p>
+  </div>
+</section>
+
+<!-- ══════════════ 2 ══════════════ -->
+<section id="s2">
+  <h2><span class="snum">2</span>MAX-HEAPIFY — sinking, as code</h2>
+  <p class="qline">The one primitive everything else calls. Stage 1 called it "sinking".</p>
+
+  <p class="lead">Before the code, the contract. Stating this precisely is worth marks on its own:</p>
+  <div class="contract">
+    <div><div class="k">Assumes</div><div class="v">The subtrees rooted at LEFT(i) and RIGHT(i) are already max-heaps.</div></div>
+    <div><div class="k">Allows</div><div class="v">Only <code>A[i]</code> may be wrong — possibly smaller than a child. One node, exactly.</div></div>
+    <div><div class="k">Guarantees</div><div class="v">On return, the whole subtree rooted at i is a max-heap.</div></div>
+  </div>
+
+  <p>Now press Play. This is the textbook's own example (Figure 6.2): the 4 at position 2 is too small for its seat. Watch each line light up as it happens:</p>
+
+  <div class="stage">
+    <div class="duo">
+      <div>
+        <div class="code" id="hfyCode"></div>
+        <p class="codecap">The lit line(s) are executing in the picture →</p>
+      </div>
+      <div>
+        <div class="svgbox" style="padding-bottom:33.3%"><svg id="hfySvg" viewBox="0 0 900 300"></svg></div>
+        <div class="arow" id="hfyArr"></div>
+      </div>
+    </div>
+    <div class="narr"><span class="dot"></span><span id="hfyNarr"></span></div>
+    <div class="player">
+      <button class="primary" id="hfyPlay">▶ Play</button>
+      <button id="hfyBack">◀</button><button id="hfyFwd">▶</button>
+      <input type="range" class="scrub" id="hfyScrub" min="0" value="0">
+      <span class="stepn" id="hfyStep"></span>
+      <button id="hfyReset">↺</button>
+    </div>
+  </div>
+
+  <div class="note">
+    <p><b>The classic bug, while you're looking at it.</b> Line 6 compares against <code>A[largest]</code>, <em>not</em> <code>A[i]</code>. Compare against <code>A[i]</code> and you can pick the smaller child after the left one already won — you saw the right child win a comparison exactly like that in the trace. Write line 6 wrong on an exam and every trace after it is wrong too.</p>
+  </div>
+
+  <h3>What it costs — two arguments, same answer</h3>
+  <p><strong>The path argument (carry this one).</strong> Each call does two comparisons and at most one swap, then moves to one child. The visited nodes form one straight downward path, so the cost is <strong>O(h)</strong> on a node of height h — and h ≤ ⌊lg n⌋. Keep the <em>O(h)</em> form in your pocket: §3's linear-time proof depends on it.</p>
+  <p><strong>The recurrence argument (the exam favorite).</strong> Written as a recurrence, the cost is:</p>
+  <div class="math">T(n) ≤ T(2n/3) + Θ(1) <span class="why">→ by the master theorem (case 2, a=1, b=3/2): T(n) = O(lg n)</span></div>
+  <p>Everyone's question: <strong>where does 2n/3 come from?</strong> It's the worst possible size of the child subtree we recurse into, and it happens when the bottom level is exactly half full — every bottom-row node crowds into the left subtree:</p>
+
+  <div class="stage">
+    <div class="svgbox" style="padding-bottom:36%"><svg id="thirdSvg" viewBox="0 0 900 324"></svg></div>
+    <div class="narr"><span class="dot"></span><span>n = 11: the full rows hold 7, the half-full bottom row adds 4 — all of them under the left child. Left subtree: 7 of 11 nodes = (2n−1)/3 ≈ 2n/3. No child can ever hold more.</span></div>
+  </div>
+
+  <p style="font-size:14px;color:var(--muted)">The worst case really is Θ(lg n), not just O: put the smallest value at the root and it must fall all ⌊lg n⌋ levels. And the tail-recursion converts to a loop mechanically — the iterative version (same comparisons, O(1) space) is in the Python section below and practice problem D1.</p>
+</section>
+
+<!-- ══════════════ 3 ══════════════ -->
+<section id="s3">
+  <h2><span class="snum">3</span>BUILD-MAX-HEAP — three lines, one famous proof</h2>
+  <p class="qline">Stage 1 §5 showed you the idea. Here is how little code it takes — and why it's linear.</p>
+
+  <p class="lead">All the subtlety hides in the loop header: start at <strong>⌊n/2⌋</strong> (everything past it is a leaf — fact ② — already done for free), and go <strong>down</strong> to 1, so that when MAX-HEAPIFY(A, i) runs, both of i's subtrees are already fixed. That's its contract being fed correctly. Upward would break the contract on the first move — you watched that disaster in stage 1's "wrong way" demo.</p>
+
+  <p>The textbook's example (Figure 6.3). Watch line 2 tick down while line 3 does the work:</p>
+
+  <div class="stage">
+    <div class="duo">
+      <div>
+        <div class="code" id="bldCode"></div>
+        <p class="codecap">During each sink, line 3 stays lit — the whole sink is one call.</p>
+      </div>
+      <div>
+        <div class="svgbox" style="padding-bottom:33.3%"><svg id="bldSvg" viewBox="0 0 900 300"></svg></div>
+        <div class="arow" id="bldArr"></div>
+      </div>
+    </div>
+    <div class="narr"><span class="dot"></span><span id="bldNarr"></span></div>
+    <div class="player">
+      <button class="primary" id="bldPlay">▶ Play</button>
+      <button id="bldBack">◀</button><button id="bldFwd">▶</button>
+      <input type="range" class="scrub" id="bldScrub" min="0" value="0">
+      <span class="stepn" id="bldStep"></span>
+      <button id="bldReset">↺</button>
+    </div>
+  </div>
+
+  <h3>Why it's correct — the loop invariant</h3>
+  <p>"It obviously works" earns nothing; the invariant earns everything. The pattern (state → three checks) is the same one you used for merge sort:</p>
+  <div class="note">
+    <p><b>Invariant.</b> At the start of each iteration, each node i+1, i+2, …, n is the root of a max-heap.</p>
+  </div>
+  <table>
+    <tr><th>Stage</th><th>Why it holds</th></tr>
+    <tr><td>Initialization</td><td>First iteration has i = ⌊n/2⌋, so the claim covers ⌊n/2⌋+1 … n — all leaves (fact ②), and a leaf is a trivial max-heap.</td></tr>
+    <tr><td>Maintenance</td><td>i's children are 2i and 2i+1, both &gt; i, so the invariant says they're max-heap roots — exactly MAX-HEAPIFY's precondition. The call fixes node i without disturbing any other root. Decrement i; invariant again.</td></tr>
+    <tr><td>Termination</td><td>Loop ends at i = 0: every node 1 … n is a max-heap root. In particular node 1 — the whole array is a max-heap. ∎</td></tr>
+  </table>
+
+  <h3>The Θ(n) surprise — bars first, algebra second</h3>
+  <p>The lazy bound says: n calls × O(lg n) each = O(n lg n). True, <strong>not tight</strong> — and stating only that on an exam loses the marks. The tight bound charges each node what it <em>actually</em> risks: a node of height h costs O(h), and there are at most <strong>⌈n/2<sup>h+1</sup>⌉</strong> nodes of height h. Look at the multiplication for real sizes:</p>
+
+  <div class="card">
+    <div class="inputs" style="margin:0 0 12px">
+      <span>Heap size:</span>
+      <button class="nbtn" data-n="15">n = 15</button>
+      <button class="nbtn" data-n="127">n = 127</button>
+      <button class="nbtn" data-n="1023">n = 1,023</button>
+      <button class="nbtn" data-n="8191">n = 8,191</button>
+    </div>
+    <div class="bars" id="sumBars"></div>
+    <p style="font-size:13.5px;color:var(--ink);margin:10px 0 0" id="sumTotal"></p>
+    <p style="font-size:13px;color:var(--muted);margin:6px 0 0" id="sumVs"></p>
+  </div>
+
+  <p>Every row: many-but-cheap or expensive-but-few, never both. The counts halve faster than the costs grow, so the total hugs <strong>2n</strong> no matter how big n gets. Now the same statement in algebra — this is the exam answer, line by line:</p>
+
+  <div class="math">
+    <span class="step">T(n) = Σ<sub>h=0</sub><sup>⌊lg n⌋</sup> ⌈n / 2<sup>h+1</sup>⌉ · O(h) = O( n · Σ<sub>h=0</sub><sup>⌊lg n⌋</sup> h / 2<sup>h</sup> )</span>
+    <span class="why">count at height h × cost at height h, summed; pull n out</span>
+    <span class="step">Σ<sub>h=0</sub><sup>∞</sup> h/2<sup>h</sup> = (1/2) / (1 − 1/2)² = 2</span>
+    <span class="why">extend the sum to ∞ (it only grows) and use Σ h·x<sup>h</sup> = x/(1−x)² at x = ½ — CLRS formula (A.8)</span>
+    <span class="step">T(n) = O(2n) = O(n) &nbsp;&nbsp;and&nbsp;&nbsp; T(n) = Ω(n) since all n elements must be examined &nbsp;⇒&nbsp; <strong>Θ(n)</strong></span>
+  </div>
+
+  <div class="aha">
+    <span class="lab">The sentence that earns the marks</span>
+    <p>MAX-HEAPIFY's cost scales with a node's <em>height</em>, and the number of nodes at height h falls off as n/2<sup>h+1</sup> — geometrically faster than h grows. The series Σ h/2<sup>h</sup> converges to 2, so the average work per node is constant, and the total is linear.</p>
+  </div>
+
+  <p style="font-size:14px;color:var(--muted)">Contrast (Problem 6-1): building by repeatedly <em>inserting</em> is Θ(n lg n) — insertions climb up from the leaves, where most nodes live. Stage 1 §8 showed the two bar charts side by side; the practice room makes you prove it (C6) and trace it (B5).</p>
+</section>
+
+<!-- ══════════════ 4 ══════════════ -->
+<section id="s4">
+  <h2><span class="snum">4</span>HEAPSORT — five lines total</h2>
+  <p class="qline">Build once, then swap-shrink-repair until done.</p>
+
+  <p class="lead">The whole sort is the build call plus a three-step loop body. Continuing with the very heap §3 just built (that's Figure 6.4 in the book):</p>
+
+  <div class="stage">
+    <div class="duo">
+      <div>
+        <div class="code" id="srtCode"></div>
+        <p class="codecap">Grey cells are parked past <code>heap-size</code> — sorted, untouchable.</p>
+      </div>
+      <div>
+        <div class="svgbox" style="padding-bottom:33.3%"><svg id="srtSvg" viewBox="0 0 900 300"></svg></div>
+        <div class="arow" id="srtArr"></div>
+      </div>
+    </div>
+    <div class="narr"><span class="dot"></span><span id="srtNarr"></span></div>
+    <div class="player">
+      <button class="primary" id="srtPlay">▶ Play</button>
+      <button id="srtBack">◀</button><button id="srtFwd">▶</button>
+      <input type="range" class="scrub" id="srtScrub" min="0" value="0">
+      <span class="stepn" id="srtStep"></span>
+      <button id="srtReset">↺</button>
+    </div>
+  </div>
+
+  <p>Why the loop body is legal: after the swap, the root's new occupant may be wrong, but its two subtrees weren't touched — <strong>MAX-HEAPIFY's contract is satisfied by construction</strong>. And the loop stops at i = 2 because a 1-element heap is already sorted. The full invariant (A[1..i] is a max-heap holding the i smallest; A[i+1..n] holds the rest sorted) is practice problem C4 — the three-stage argument mirrors §3's exactly.</p>
+
+  <h3>The cost, itemised</h3>
+  <table>
+    <tr><th>Component</th><th>Count</th><th>Cost each</th><th>Total</th></tr>
+    <tr><td>BUILD-MAX-HEAP</td><td>1</td><td>Θ(n)</td><td>Θ(n)</td></tr>
+    <tr><td>MAX-HEAPIFY(A, 1)</td><td>n − 1</td><td>O(lg n)</td><td>O(n lg n) ← dominates</td></tr>
+    <tr><td>swaps + bookkeeping</td><td>n − 1</td><td>Θ(1)</td><td>Θ(n)</td></tr>
+  </table>
+
+  <div class="aha">
+    <span class="lab">Heapsort's scorecard — quote it whole</span>
+    <p><strong>In place</strong> (O(1) extra — merge sort needs Θ(n)). <strong>Θ(n lg n) guaranteed</strong> (quicksort can hit Θ(n²)). <strong>Not stable</strong> — the long root-to-tail swaps reorder equal keys. <strong>Not adaptive</strong> — with distinct elements even the best case is Θ(n lg n), so sorted input gains nothing; increasing order is actually near the worst case, since the build must reverse it.</p>
+    <p>In practice quicksort usually wins on cache locality — the i → 2i jumps stride across memory. Heapsort's niche is the <em>guarantee</em>: introsort ships quicksort but switches to heapsort when recursion gets suspiciously deep.</p>
+  </div>
+</section>
+
+<!-- ══════════════ 5 ══════════════ -->
+<section id="s5">
+  <h2><span class="snum">5</span>The priority-queue operations</h2>
+  <p class="qline">Stage 2's four moves, now in the book's own lines — including the −∞ trick.</p>
+
+  <p class="lead">Peek is one line: <code>HEAP-MAXIMUM(A)</code> returns <code>A[1]</code>, Θ(1). The other three each walk one path. First, extraction — the textbook's Exercise 6.5-1 trace:</p>
+
+  <div class="stage">
+    <div class="duo">
+      <div>
+        <div class="code" id="extCode"></div>
+        <p class="codecap">Line 6 is one whole MAX-HEAPIFY — §2's code running inside this one.</p>
+      </div>
+      <div>
+        <div class="svgbox" style="padding-bottom:33.3%"><svg id="extSvg" viewBox="0 0 900 300"></svg></div>
+        <div class="arow" id="extArr"></div>
+      </div>
+    </div>
+    <div class="narr"><span class="dot"></span><span id="extNarr"></span></div>
+    <div class="player">
+      <button class="primary" id="extPlay">▶ Play</button>
+      <button id="extBack">◀</button><button id="extFwd">▶</button>
+      <input type="range" class="scrub" id="extScrub" min="0" value="0">
+      <span class="stepn" id="extStep"></span>
+      <button id="extReset">↺</button>
+    </div>
+  </div>
+
+  <p>Line 4 is stage 2's "shape rule" in one assignment: the seat that must vanish is the last one, so its <em>value</em> is carried to the top — any other choice punches a hole in the array.</p>
+
+  <h3>Insert = increase-key on a −∞ leaf</h3>
+  <p>The book builds INSERT out of INCREASE-KEY, and the trick is the sentinel: grow the heap by one, put <strong>−∞</strong> in the new last slot (a value that cannot violate anything and cannot be rejected), then "increase" it to the real key and let it climb. Exercise 6.5-2, inserting 10:</p>
+
+  <div class="stage">
+    <div class="duo">
+      <div>
+        <div class="code" id="insCode"></div>
+        <p class="codecap">Two procedures, one panel — INSERT hands off to INCREASE-KEY at its line 3.</p>
+      </div>
+      <div>
+        <div class="svgbox" style="padding-bottom:33.3%"><svg id="insSvg" viewBox="0 0 900 300"></svg></div>
+        <div class="arow" id="insArr"></div>
+      </div>
+    </div>
+    <div class="narr"><span class="dot"></span><span id="insNarr"></span></div>
+    <div class="player">
+      <button class="primary" id="insPlay">▶ Play</button>
+      <button id="insBack">◀</button><button id="insFwd">▶</button>
+      <input type="range" class="scrub" id="insScrub" min="0" value="0">
+      <span class="stepn" id="insStep"></span>
+      <button id="insReset">↺</button>
+    </div>
+  </div>
+
+  <p>The guard on INCREASE-KEY's line 1 is why the sentinel must be −∞: the procedure refuses to <em>lower</em> a key, and −∞ is the one starting value no real key can be smaller than. In real code you skip the ceremony — write the key into the new slot and sift up. Lines 4–6 are insertion sort's inner loop wearing a heap costume; the climb passes ⌊lg n⌋ levels at most.</p>
+
+  <h3>Deleting from the middle — the both-directions trap</h3>
+  <p>HEAP-DELETE(A, i) (practice D2, Exercise 6.5-8) moves the last element into slot i — but the replacement can be <em>bigger or smaller</em> than what it replaced, so the violation can point <strong>either way</strong>. The "obvious" fix of just calling MAX-HEAPIFY misses half the cases. Watch it fail, then get fixed:</p>
+
+  <div class="stage">
+    <div class="duo">
+      <div>
+        <div class="code" id="delCode"></div>
+        <p class="codecap">Exactly one of lines 6 / 8 runs — one walk, in whichever direction broke.</p>
+      </div>
+      <div>
+        <div class="svgbox" style="padding-bottom:33.3%"><svg id="delSvg" viewBox="0 0 900 300"></svg></div>
+        <div class="arow" id="delArr"></div>
+      </div>
+    </div>
+    <div class="narr"><span class="dot"></span><span id="delNarr"></span></div>
+    <div class="player">
+      <button class="primary" id="delPlay">▶ Play</button>
+      <button id="delBack">◀</button><button id="delFwd">▶</button>
+      <input type="range" class="scrub" id="delScrub" min="0" value="0">
+      <span class="stepn" id="delStep"></span>
+      <button id="delReset">↺</button>
+    </div>
+  </div>
+
+  <div class="note">
+    <p><b>Two footnotes the book rushes past.</b> ① All of these took an index i — but finding <em>where</em> an item sits costs Θ(n), because heaps can't search. Real implementations keep a <strong>handle</strong> (item ↔ current index, updated at every swap); Dijkstra is unimplementable without it. ② A priority queue can even impersonate a plain queue or stack — insert with an increasing counter as the key (negated for FIFO) — at O(lg n) a step. Party trick, but it shows the abstraction contains both.</p>
+  </div>
+</section>
+
+<!-- ══════════════ 6 ══════════════ -->
+<section id="s6">
+  <h2><span class="snum">6</span>The same thing in Python</h2>
+  <p class="qline">A tested, 1-indexed module that matches the pseudocode line for line — then the standard library.</p>
+
+  <p class="lead">Reading pseudocode is stage 3; <em>running</em> it is how it sticks. This module keeps <code>A[0]</code> as an unused sentinel so every index formula matches the book exactly. Copy it into a file and poke at it.</p>
+
+  <details>
+    <summary>Representation + §6.2–6.4 (heapify, build, heapsort)</summary>
+    <div><pre class="plain">class Heap:
+    """1-indexed array heap: A[0] is a sentinel and is never used."""
+    def __init__(self, values):
+        self.A = [None] + list(values)
+        self.heap_size = 0
+
+    @property
+    def length(self):
+        return len(self.A) - 1
+
+def parent(i): return i // 2
+def left(i):   return 2 * i
+def right(i):  return 2 * i + 1
+
+def max_heapify(h, i):                  <b># O(lg n)</b>
+    l, r = left(i), right(i)
+    largest = l if (l <= h.heap_size and h.A[l] > h.A[i]) else i
+    if r <= h.heap_size and h.A[r] > h.A[largest]:
+        largest = r
+    if largest != i:
+        h.A[i], h.A[largest] = h.A[largest], h.A[i]
+        max_heapify(h, largest)
+
+def max_heapify_iterative(h, i):        <b># Exercise 6.2-5 — O(1) space</b>
+    while True:
+        l, r = left(i), right(i)
+        largest = l if (l <= h.heap_size and h.A[l] > h.A[i]) else i
+        if r <= h.heap_size and h.A[r] > h.A[largest]:
+            largest = r
+        if largest == i:
+            return
+        h.A[i], h.A[largest] = h.A[largest], h.A[i]
+        i = largest
+
+def build_max_heap(h):                  <b># Θ(n)</b>
+    h.heap_size = h.length
+    for i in range(h.length // 2, 0, -1):
+        max_heapify(h, i)
+
+def heapsort(h):                        <b># O(n lg n), in place</b>
+    build_max_heap(h)
+    for i in range(h.length, 1, -1):
+        h.A[1], h.A[i] = h.A[i], h.A[1]
+        h.heap_size -= 1
+        max_heapify(h, 1)
+    return h.A[1:]</pre></div>
+  </details>
+
+  <details>
+    <summary>§6.5 (the priority queue, including HEAP-DELETE)</summary>
+    <div><pre class="plain">def heap_maximum(h):                    <b># Θ(1)</b>
+    return h.A[1]
+
+def heap_extract_max(h):                <b># O(lg n)</b>
+    if h.heap_size < 1:
+        raise IndexError('heap underflow')
+    mx = h.A[1]
+    h.A[1] = h.A[h.heap_size]
+    h.heap_size -= 1
+    max_heapify(h, 1)
+    return mx
+
+def heap_increase_key(h, i, key):       <b># O(lg n)</b>
+    if key < h.A[i]:
+        raise ValueError('new key is smaller than current key')
+    h.A[i] = key
+    while i > 1 and h.A[parent(i)] < h.A[i]:
+        h.A[i], h.A[parent(i)] = h.A[parent(i)], h.A[i]
+        i = parent(i)
+
+def max_heap_insert(h, key):            <b># O(lg n)</b>
+    h.heap_size += 1
+    if h.heap_size < len(h.A):
+        h.A[h.heap_size] = float('-inf')
+    else:
+        h.A.append(float('-inf'))
+    heap_increase_key(h, h.heap_size, key)
+
+def heap_delete(h, i):                  <b># Exercise 6.5-8, O(lg n)</b>
+    key = h.A[i]
+    h.A[i] = h.A[h.heap_size]
+    h.heap_size -= 1
+    if i <= h.heap_size:
+        if h.A[i] > key:
+            heap_increase_key(h, i, h.A[i])   <b># violation points UP</b>
+        else:
+            max_heapify(h, i)                 <b># violation points DOWN</b>
+    return key</pre></div>
+  </details>
+
+  <details>
+    <summary>Python's built-in heapq — and its gotchas</summary>
+    <div>
+      <table>
+        <tr><th>heapq fact</th><th>What it means for you</th></tr>
+        <tr><td>Min-heap only</td><td>For biggest-first, push negated keys (<code>-x</code>) and negate on pop.</td></tr>
+        <tr><td>0-indexed</td><td><code>left = 2i+1, right = 2i+2, parent = (i−1)//2</code>. Never mix with the book's arithmetic mid-problem.</td></tr>
+        <tr><td><code>heapify(xs)</code></td><td>BUILD-MIN-HEAP — the same Θ(n) bound §3 proved.</td></tr>
+        <tr><td><code>heappush / heappop</code></td><td>INSERT / EXTRACT-MIN, O(lg n).</td></tr>
+        <tr><td><code>nlargest / nsmallest</code></td><td>Stage 2's top-k pattern, O(n lg k).</td></tr>
+        <tr><td><code>merge(*iterables)</code></td><td>The k-way merge (practice D3), O(n lg k).</td></tr>
+        <tr><td>No decrease-key</td><td>Standard workaround: push a duplicate, skip stale entries when popping ("lazy deletion").</td></tr>
+      </table>
+      <pre class="plain">import heapq
+
+xs = [4, 1, 3, 2, 16, 9, 10, 14, 8, 7]
+heapq.heapify(xs)                      <b># BUILD-MIN-HEAP, Θ(n)</b>
+smallest = heapq.heappop(xs)           <b># EXTRACT-MIN, O(lg n)</b>
+heapq.heappush(xs, 5)                  <b># INSERT, O(lg n)</b>
+
+mx = [-x for x in [4, 1, 3, 2, 16]]    <b># max-heap by negation</b>
+heapq.heapify(mx)
+largest = -heapq.heappop(mx)           <b># → 16</b></pre>
+    </div>
+  </details>
+</section>
+
+<!-- ══════════════ 7 ══════════════ -->
+<section id="s7">
+  <h2><span class="snum">7</span>You've done the formal pass — now close the tab</h2>
+  <p class="qline">Reading code that you've watched run is stage 3. Producing it from nothing is stage 4.</p>
+
+  <p class="lead">The honest test of this page is whether you can rebuild it with the tab closed. That's what the practice room is for: trace by hand, prove the two famous bounds, design with heaps as a tool — then sit the 50-minute exam simulation.</p>
+  <div class="note">
+    <p><b>Go next:</b> <a href="heaps-practice.html" style="color:var(--blueln);font-weight:600">Stage 4 — Heaps, the practice room</a> · or review the <a href="heaps-guide.html" style="color:var(--blueln)">cheat sheet on the guide home</a> before you start.</p>
+  </div>
+</section>
+
+<footer>Stage 3 of the <a href="heaps-guide.html">Heaps Study Guide</a> · <a href="heaps-at-work.html">← Heaps, at work</a> · <a href="heaps-practice.html">Heaps, the practice room →</a></footer>
+</div>
+
+<script>
+"use strict";
+window.onerror=function(msg,src,line){
+  var b=document.createElement('div');
+  b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99;background:#d03b3b;color:#fff;'+
+    'padding:10px 14px;font:13px system-ui;';
+  b.textContent='This page hit a script error on your browser: '+msg+' (line '+line+'). '+
+    'Please send this message back so it can be fixed.';
+  document.body.appendChild(b);
+};
+const tb=document.getElementById('themebtn');
+tb.onclick=()=>{
+  const cur=document.documentElement.getAttribute('data-theme');
+  const dark=cur? cur==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.setAttribute('data-theme', dark?'light':'dark');
+};
+
+/* ═══════════ core ═══════════ */
+const P=i=>i>>1, L=i=>2*i, R=i=>2*i+1;
+function frame(a,n,roles,note,hot,pc){
+  return {a:a.slice(), n, roles:Object.assign({},roles), note, hot:(hot||[]).slice(), pc:(pc||[]).slice()};
+}
+
+/* code panel: lines = [{t:"text", hd:true?} or "text"], numbered automatically */
+function codePanel(el, lines){
+  let num=0, s='';
+  for(const ln of lines){
+    const isHd = typeof ln==='object' && ln.hd;
+    const txt = typeof ln==='object' ? ln.t : ln;
+    if(isHd){ s+='<div class="cl hd" data-l="h">'+txt+'</div>'; }
+    else { num++; s+='<div class="cl" data-l="'+num+'"><span class="ln">'+num+'</span><span>'+txt+'</span></div>'; }
+  }
+  el.innerHTML=s;
+}
+function litLines(el, pc){
+  const set=new Set(pc||[]);
+  el.querySelectorAll('.cl').forEach(d=>{
+    d.classList.toggle('on', set.has(+d.dataset.l));
+  });
+}
+
+/* rendering — same engine as stages 1–2 */
+const NODE_R=20, ROW_H=64, TOPP=30;
+function setBox(svg,W,H){
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+  svg.setAttribute('width',W); svg.setAttribute('height',H);
+  const box=svg.parentNode;
+  if(box && box.classList && box.classList.contains('svgbox')){
+    box.style.paddingBottom=(H/W*100)+'%';
+  }
+}
+const roleFill={active:'var(--active)',winner:'var(--winner)',swap:'var(--swap)',bad:'var(--bad)'};
+function depthOf(i){ var d=0; while(i>1){ i=i>>1; d++; } return d; }
+function layout(n,W){
+  const pos={}; const maxD=n>0?depthOf(n):0;
+  for(let i=1;i<=n;i++){
+    const d=depthOf(i), slots=1<<d, k=i-slots;
+    pos[i]={x:(k+0.5)/slots*W, y:TOPP+d*ROW_H, d};
+  }
+  return {pos,maxD};
+}
+function drawTree(svg,f,opts){
+  opts=opts||{};
+  const showN = opts.showAll ? f.a.length-1 : f.n;
+  const W=900, lay=layout(showN,W), pos=lay.pos, maxD=lay.maxD;
+  const H=TOPP+maxD*ROW_H+NODE_R+18;
+  setBox(svg,W,H);
+  const hot=new Set(f.hot||[]);
+  let s='';
+  for(let i=2;i<=showN;i++){
+    const p=pos[P(i)],c=pos[i];
+    const cls = hot.has(i)?'edge hot':(f.roles[i]==='sorted'||f.roles[i]==='out'?'edge dim':'edge');
+    s+='<line class="'+cls+'" x1="'+p.x+'" y1="'+p.y+'" x2="'+c.x+'" y2="'+c.y+'"/>';
+  }
+  for(let i=1;i<=showN;i++){
+    const p=pos[i], role=f.roles[i]||'';
+    let fill='var(--card)', stroke='var(--rule)', tcol='var(--ink)', op=1, dash='';
+    if(roleFill[role]){ fill=roleFill[role]; stroke=roleFill[role]; tcol='#fff'; }
+    else if(role==='candidate'){ stroke='var(--active)'; }
+    else if(role==='sorted'){ fill='var(--grid)'; stroke='var(--grid)'; tcol='var(--ink2)'; op=.75; }
+    else if(role==='out'){ fill='transparent'; stroke='var(--grid)'; tcol='var(--muted)'; op=.5; dash=' stroke-dasharray="4 3"'; }
+    s+='<g class="nodec" transform="translate('+p.x+','+p.y+')" opacity="'+op+'">'+
+       '<circle class="nodeb" r="'+NODE_R+'" fill="'+fill+'" stroke="'+stroke+'"'+dash+'/>'+
+       '<text class="nodet" dy="0.35em" fill="'+tcol+'">'+f.a[i]+'</text>'+
+       '<text class="idxt" y="'+(NODE_R+13)+'">'+i+'</text></g>';
+  }
+  svg.innerHTML=s;
+}
+function drawArr(el,f){
+  const total=f.a.length-1;
+  let s='';
+  for(let i=1;i<=total;i++){
+    let cls='cell';
+    const role=f.roles[i];
+    if(role==='active') cls+=' active';
+    else if(role==='winner') cls+=' winner';
+    else if(role==='swap') cls+=' swap';
+    else if(role==='bad') cls+=' bad';
+    else if(role==='sorted') cls+=' sorted';
+    else if(i>f.n) cls+=' out';
+    s+='<div class="cellw"><div class="'+cls+'">'+f.a[i]+'</div><div class="cix">'+i+'</div></div>';
+  }
+  el.innerHTML=s;
+}
+function makePlayer(cfg){
+  let frames=[], idx=0, timer=null;
+  function render(){
+    const f=frames[idx];
+    if(!f) return;
+    drawTree(cfg.svg,f,{showAll:cfg.showAll});
+    if(cfg.arr) drawArr(cfg.arr,f);
+    if(cfg.codeEl) litLines(cfg.codeEl,f.pc);
+    cfg.narr.textContent=f.note;
+    cfg.scrub.max=frames.length-1; cfg.scrub.value=idx;
+    cfg.stepLab.textContent='step '+(idx+1)+' / '+frames.length;
+    cfg.backBtn.disabled=idx===0; cfg.fwdBtn.disabled=idx===frames.length-1;
+    cfg.playBtn.textContent = timer ? '❚❚ Pause' : (idx===frames.length-1?'↺ Again':'▶ Play');
+  }
+  function stop(){ if(timer){clearInterval(timer);timer=null;} render(); }
+  function play(){
+    if(timer){ stop(); return; }
+    if(idx>=frames.length-1) idx=0;
+    timer=setInterval(()=>{ if(idx<frames.length-1){idx++;render();} else stop(); }, cfg.speed||1250);
+    render();
+  }
+  cfg.playBtn.onclick=play;
+  cfg.backBtn.onclick=()=>{stop(); if(idx>0){idx--;render();}};
+  cfg.fwdBtn.onclick=()=>{stop(); if(idx<frames.length-1){idx++;render();}};
+  cfg.scrub.oninput=()=>{stop(); idx=+cfg.scrub.value; render();};
+  if(cfg.resetBtn) cfg.resetBtn.onclick=()=>{stop(); idx=0; render();};
+  return { load(fs){ stop(); frames=fs; idx=0; render(); }, play, render };
+}
+function mkP(pre,extra){
+  return makePlayer(Object.assign({
+    svg:document.getElementById(pre+'Svg'), arr:document.getElementById(pre+'Arr'),
+    narr:document.getElementById(pre+'Narr'), playBtn:document.getElementById(pre+'Play'),
+    backBtn:document.getElementById(pre+'Back'), fwdBtn:document.getElementById(pre+'Fwd'),
+    scrub:document.getElementById(pre+'Scrub'), stepLab:document.getElementById(pre+'Step'),
+    resetBtn:document.getElementById(pre+'Reset'), codeEl:document.getElementById(pre+'Code')
+  },extra||{}));
+}
+
+/* Book-faithful sink with pseudocode-line mapping.
+   pcMap: {call, compare, stay, swap, recurse} — arrays of line numbers.
+   Passing {all:[k]} uses [k] for every phase (for nested calls). */
+function sinkSync(a,n,i,out,pcMap,prefix){
+  prefix=prefix||"";
+  const M=key=> pcMap.all || pcMap[key] || [];
+  while(true){
+    const l=L(i), r=R(i);
+    let largest=i;
+    if(l<=n && a[l]>a[i]) largest=l;
+    if(r<=n && a[r]>a[largest]) largest=r;
+    const kids=[]; if(l<=n) kids.push(l); if(r<=n) kids.push(r);
+    if(l>n){
+      out.push(frame(a,n,{[i]:'winner'},prefix+"Position "+i+" is a leaf — both guards fail, largest = i, return.",[],M('stay')));
+      return;
+    }
+    const look={}; look[i]='active'; kids.forEach(k=>look[k]='candidate');
+    const kidTxt=(r<=n)?("children are "+a[l]+" and "+a[r]):("only child is "+a[l]);
+    out.push(frame(a,n,look,prefix+"MAX-HEAPIFY at position "+i+" (value "+a[i]+"): "+kidTxt+". Find the largest of the three.",kids,M('compare')));
+    if(largest===i){
+      const ok={}; ok[i]='winner'; kids.forEach(k=>ok[k]='candidate');
+      out.push(frame(a,n,ok,prefix+a[i]+" is already the largest — largest = i, the line-8 test fails, return.",kids,M('stay')));
+      return;
+    }
+    const sw={}; sw[i]='swap'; sw[largest]='swap';
+    out.push(frame(a,n,sw,prefix+"largest = "+largest+" (value "+a[largest]+") ≠ i — exchange A["+i+"] ↔ A["+largest+"].",[largest],M('swap')));
+    const t=a[i]; a[i]=a[largest]; a[largest]=t;
+    const after={}; after[largest]='active'; after[i]='winner';
+    out.push(frame(a,n,after,prefix+"Swapped. The demoted "+a[largest]+" may now break the subtree at "+largest+" — recurse there.",[largest],M('recurse')));
+    i=largest;
+  }
+}
+
+/* ═══════════ §2 MAX-HEAPIFY, Figure 6.2 ═══════════ */
+codePanel(document.getElementById('hfyCode'),[
+  {t:'MAX-HEAPIFY(A, i)',hd:true},
+  'l = LEFT(i)',
+  'r = RIGHT(i)',
+  'if l ≤ A.heap-size and A[l] > A[i]',
+  '    largest = l',
+  'else largest = i',
+  'if r ≤ A.heap-size and A[r] > A[largest]',
+  '    largest = r',
+  'if largest ≠ i',
+  '    exchange A[i] with A[largest]',
+  '    MAX-HEAPIFY(A, largest)'
+]);
+const hfyMap={compare:[1,2,3,4,5,6,7], stay:[8], swap:[8,9], recurse:[10]};
+const hfyPlayer=mkP('hfy',{speed:1500});
+(function(){
+  const a=[null,16,4,10,14,7,9,3,2,8,1], n=10, out=[];
+  out.push(frame(a,n,{2:'active'},"Figure 6.2: A = ⟨16, 4, 10, 14, 7, 9, 3, 2, 8, 1⟩. Both subtrees of position 2 are valid heaps; only the 4 is wrong — exactly the contract. Call MAX-HEAPIFY(A, 2).",[],[]));
+  sinkSync(a,n,2,out,hfyMap,"");
+  out.push(frame(a,n,{},"Done: ⟨16, 14, 10, 8, 7, 9, 3, 2, 4, 1⟩. The 4 fell one level per call — a single downward path, which is the whole cost story.",[],[]));
+  hfyPlayer.load(out);
+})();
+
+/* §2 — the 2n/3 worst-case picture, n = 11 */
+(function(){
+  const svg=document.getElementById('thirdSvg'), W=900, n=11;
+  const lay=layout(n,W), pos=lay.pos;
+  const leftSet=new Set([2,4,5,8,9,10,11]);
+  let s='';
+  for(let i=2;i<=n;i++){
+    const p=pos[P(i)],c=pos[i];
+    s+='<line class="edge'+(leftSet.has(i)&&leftSet.has(P(i))||i===2?' hot':'')+'" x1="'+p.x+'" y1="'+p.y+'" x2="'+c.x+'" y2="'+c.y+'"/>';
+  }
+  for(let i=1;i<=n;i++){
+    const p=pos[i], inL=leftSet.has(i);
+    s+='<g transform="translate('+p.x+','+p.y+')">'+
+       '<circle class="nodeb" r="'+NODE_R+'" fill="'+(inL?'var(--bluebg)':'var(--card)')+'" stroke="'+(inL?'var(--active)':'var(--rule)')+'"/>'+
+       '<text class="nodet" dy="0.35em" fill="var(--ink)">'+i+'</text></g>';
+  }
+  s+='<text x="130" y="150" style="font:600 14px system-ui;fill:var(--active)">left subtree: 7 nodes</text>';
+  s+='<text x="640" y="150" style="font:600 14px system-ui;fill:var(--muted)">right subtree: 3 nodes</text>';
+  s+='<text x="450" y="310" text-anchor="middle" style="font:13px system-ui;fill:var(--muted)">bottom level exactly half full — all four land on the left. 7 = (2·11 − 1)/3 ≤ 2n/3</text>';
+  setBox(svg,W,324);
+  svg.innerHTML=s;
+})();
+
+/* ═══════════ §3 BUILD-MAX-HEAP, Figure 6.3 ═══════════ */
+codePanel(document.getElementById('bldCode'),[
+  {t:'BUILD-MAX-HEAP(A)',hd:true},
+  'A.heap-size = A.length',
+  'for i = ⌊A.length/2⌋ downto 1',
+  '    MAX-HEAPIFY(A, i)'
+]);
+const bldPlayer=mkP('bld',{speed:1150});
+(function(){
+  const a=[null,4,1,3,2,16,9,10,14,8,7], n=10, out=[];
+  out.push(frame(a,n,{},"Figure 6.3: A = ⟨4, 1, 3, 2, 16, 9, 10, 14, 8, 7⟩, n = 10. heap-size = length; the loop will run i = 5, 4, 3, 2, 1.",[],[1]));
+  const leafR={}; for(let k=6;k<=10;k++) leafR[k]='winner';
+  out.push(frame(a,n,leafR,"Positions 6…10 are leaves — already valid heaps, free. That's why the loop starts at ⌊10/2⌋ = 5.",[],[2]));
+  for(let i=5;i>=1;i--){
+    out.push(frame(a,n,{[i]:'active'},"i = "+i+" — every node after "+i+" is already a max-heap root (the invariant), so MAX-HEAPIFY's contract holds.",[],[2]));
+    sinkSync(a,n,i,out,{all:[3]},"");
+  }
+  out.push(frame(a,n,{1:'winner'},"Loop ends at i = 0 — the invariant now covers every node. Max-heap: ⟨16, 14, 10, 8, 7, 9, 3, 2, 4, 1⟩.",[],[]));
+  bldPlayer.load(out);
+})();
+
+/* §3 — the Θ(n) bars */
+(function(){
+  const bars=document.getElementById('sumBars'), tot=document.getElementById('sumTotal'), vs=document.getElementById('sumVs');
+  const ramp=['var(--seq2)','var(--seq3)','var(--seq4)','var(--seq5)'];
+  function show(n){
+    const H=Math.floor(Math.log2(n));
+    const rows=[];
+    for(let h=0;h<=H;h++){
+      const count=Math.ceil(n/Math.pow(2,h+1));
+      rows.push({h,count,work:count*h});
+    }
+    const maxW=Math.max(...rows.map(r=>r.work),1);
+    bars.innerHTML=rows.map(r=>'<div class="brow">'+
+      '<div class="blab">height '+r.h+'</div>'+
+      '<div class="btrack"><div class="bfill" style="width:'+(r.work/maxW*100)+'%;background:'+ramp[Math.min(r.h,3)]+'"></div></div>'+
+      '<div class="bval">⌈n/2<sup>'+(r.h+1)+'</sup>⌉ = '+r.count.toLocaleString()+' × '+r.h+' = <strong style="color:var(--ink)">'+r.work.toLocaleString()+'</strong></div>'+
+      '</div>').join('');
+    const total=rows.reduce((s,r)=>s+r.work,0);
+    tot.innerHTML='<strong>Total swap bound: '+total.toLocaleString()+'</strong> for n = '+n.toLocaleString()+' — under 2n = '+(2*n).toLocaleString()+', as the algebra promises.';
+    vs.textContent='The lazy n·⌊lg n⌋ estimate would say '+(n*H).toLocaleString()+' — off by a factor of about '+Math.max(1,Math.round(n*H/Math.max(total,1)))+'×. Height rows: expensive but nearly empty. Bottom rows: crowded but free.';
+  }
+  document.querySelectorAll('.nbtn').forEach(b=>b.onclick=()=>show(+b.dataset.n));
+  show(15);
+})();
+
+/* ═══════════ §4 HEAPSORT, Figure 6.4 ═══════════ */
+codePanel(document.getElementById('srtCode'),[
+  {t:'HEAPSORT(A)',hd:true},
+  'BUILD-MAX-HEAP(A)',
+  'for i = A.length downto 2',
+  '    exchange A[1] with A[i]',
+  '    A.heap-size = A.heap-size − 1',
+  '    MAX-HEAPIFY(A, 1)'
+]);
+const srtPlayer=mkP('srt',{speed:950,showAll:true});
+(function(){
+  const a=[null,16,14,10,8,7,9,3,2,4,1]; let n=10; const out=[], total=10;
+  out.push(frame(a,n,{},"Line 1 ran in §3 — we start from its output, the Figure 6.3 heap. Now the loop: i counts 10 down to 2.",[],[1]));
+  for(let i=total;i>=2;i--){
+    const roles={1:'swap',[i]:'swap'};
+    for(let k=i+1;k<=total;k++) roles[k]='sorted';
+    out.push(frame(a,total,roles,"i = "+i+": exchange A[1] = "+a[1]+" with A["+i+"] = "+a[i]+" — the maximum moves to its final sorted slot.",[],[2,3]));
+    const t=a[1]; a[1]=a[i]; a[i]=t;
+    n=i-1;
+    const roles2={}; for(let k=i;k<=total;k++) roles2[k]='sorted';
+    out.push(frame(a,total,roles2,"heap-size shrinks to "+n+" — "+a[i]+" is parked, invisible to every guard from now on.",[],[4]));
+    if(n>1){
+      const sub=[];
+      sinkSync(a,n,1,sub,{all:[5]},"");
+      for(const f of sub){ for(let k=n+1;k<=total;k++) f.roles[k]='sorted'; f.n=total; }
+      out.push(...sub);
+    }
+  }
+  const fin={}; for(let k=1;k<=total;k++) fin[k]='sorted';
+  out.push(frame(a,total,fin,"Sorted: ⟨1, 2, 3, 4, 7, 8, 9, 10, 14, 16⟩ — in the original array, no scratch space, exactly Figure 6.4.",[],[]));
+  srtPlayer.load(out);
+})();
+
+/* ═══════════ §5 EXTRACT-MAX, Exercise 6.5-1 ═══════════ */
+codePanel(document.getElementById('extCode'),[
+  {t:'HEAP-EXTRACT-MAX(A)',hd:true},
+  'if A.heap-size < 1',
+  '    error "heap underflow"',
+  'max = A[1]',
+  'A[1] = A[A.heap-size]',
+  'A.heap-size = A.heap-size − 1',
+  'MAX-HEAPIFY(A, 1)',
+  'return max'
+]);
+const extPlayer=mkP('ext',{speed:1250,showAll:true});
+(function(){
+  const a=[null,15,13,9,5,12,8,7,4,0,6,2,1]; const n0=12; const out=[];
+  out.push(frame(a,n0,{1:'winner'},"Exercise 6.5-1: A = ⟨15, 13, 9, 5, 12, 8, 7, 4, 0, 6, 2, 1⟩. heap-size = 12 ≥ 1, so no underflow — save max = 15.",[],[1,3]));
+  out.push(frame(a,n0,{1:'active',12:'swap'},"A[1] = A[12]: the last value, 1, is carried to the top. (The seat that must vanish is the last one — the shape rule as one assignment.)",[],[4]));
+  a[1]=1; a.pop();
+  const n=11;
+  out.push(frame(a,n,{1:'active'},"heap-size = 11. The 1 on top is too small for the seat — line 6 repairs it.",[],[5]));
+  const sub=[]; sinkSync(a,n,1,sub,{all:[6]},"");
+  out.push(...sub);
+  out.push(frame(a,n,{1:'winner'},"Return 15. Heap: ⟨13, 12, 9, 5, 6, 8, 7, 4, 0, 1, 2⟩ — the 1 sank along the path 1 → 2 → 5 → 10, one level per swap.",[],[7]));
+  extPlayer.load(out);
+})();
+
+/* ═══════════ §5 INSERT via INCREASE-KEY, Exercise 6.5-2 ═══════════ */
+codePanel(document.getElementById('insCode'),[
+  {t:'MAX-HEAP-INSERT(A, key)',hd:true},
+  'A.heap-size = A.heap-size + 1',
+  'A[A.heap-size] = −∞',
+  'HEAP-INCREASE-KEY(A, A.heap-size, key)',
+  {t:'HEAP-INCREASE-KEY(A, i, key)',hd:true},
+  'if key < A[i]',
+  '    error "new key is smaller"',
+  'A[i] = key',
+  'while i > 1 and A[PARENT(i)] < A[i]',
+  '    exchange A[i] with A[PARENT(i)]',
+  '    i = PARENT(i)'
+]);
+const insPlayer=mkP('ins',{speed:1350});
+(function(){
+  const a=[null,15,13,9,5,12,8,7,4,0,6,2,1], out=[];
+  out.push(frame(a,12,{},"Exercise 6.5-2: insert 10 into the original 12-element heap. First, make room.",[],[]));
+  a.push('−∞');
+  out.push(frame(a,13,{13:'swap'},"heap-size becomes 13 and the new slot gets −∞ — a value that cannot break the rule and cannot be rejected by the guard below.",[],[1,2]));
+  out.push(frame(a,13,{13:'active'},"Hand off: HEAP-INCREASE-KEY(A, 13, 10). The guard passes (10 is not < −∞), so A[13] = 10.",[],[3,4,6]));
+  a[13]=10;
+  out.push(frame(a,13,{13:'swap'},"The −∞ placeholder becomes 10. Now the climb loop asks: is my parent smaller than me?",[],[6,7]));
+  let i=13;
+  while(i>1 && a[P(i)]<a[i]){
+    out.push(frame(a,13,{[i]:'active',[P(i)]:'candidate'},"A[PARENT("+i+")] = "+a[P(i)]+" < "+a[i]+" — enter the loop: exchange with the parent.",[i],[7,8]));
+    const t=a[i]; a[i]=a[P(i)]; a[P(i)]=t;
+    i=P(i);
+    out.push(frame(a,13,{[i]:'swap'},"i becomes "+i+". Test again from the new seat.",[],[9,7]));
+  }
+  out.push(frame(a,13,{[i]:'winner',[P(i)]:'candidate'},"A[PARENT("+i+")] = "+a[P(i)]+" ≥ "+a[i]+" — the loop ends. Result: ⟨15, 13, 10, 5, 12, 9, 7, 4, 0, 6, 2, 1, 8⟩. The 10 climbed two levels and never needed the root.",[1],[7]));
+  insPlayer.load(out);
+})();
+
+/* ═══════════ §5 HEAP-DELETE — the both-directions trap ═══════════ */
+codePanel(document.getElementById('delCode'),[
+  {t:'HEAP-DELETE(A, i)',hd:true},
+  'key = A[i]',
+  'A[i] = A[A.heap-size]',
+  'A.heap-size = A.heap-size − 1',
+  'if i ≤ A.heap-size',
+  '    if A[i] > key            // went UP',
+  '        HEAP-INCREASE-KEY(A, i, A[i])',
+  '    else                     // went DOWN',
+  '        MAX-HEAPIFY(A, i)',
+  'return key'
+]);
+const delPlayer=mkP('del',{speed:1800});
+(function(){
+  const a=[null,20,18,10,17,3,9,8,16,15], out=[];
+  out.push(frame(a,9,{6:'active'},"A = ⟨20, 18, 10, 17, 3, 9, 8, 16, 15⟩ — delete index 6 (value 9). Save key = 9.",[],[1]));
+  out.push(frame(a,9,{6:'active',9:'swap'},"The last element, 15, moves into slot 6, and the heap shrinks to 8.",[],[2,3]));
+  a[6]=15; a.pop();
+  out.push(frame(a,8,{6:'swap'},"THE TRAP: the 'obvious' fix calls MAX-HEAPIFY(A, 6). But node 6 is now a leaf — heapify looks DOWN, sees nothing, and returns happy…",[],[7,8]));
+  out.push(frame(a,8,{3:'bad',6:'bad'},"…while the real damage points UP: A[3] = 10 < 15. The naive delete leaves a broken heap. This is why line 5 compares the replacement with the old key.",[6],[4,5]));
+  out.push(frame(a,8,{6:'swap',3:'candidate'},"Correctly: 15 > key (9), so the violation can only point up — sift UP with HEAP-INCREASE-KEY.",[6],[5,6]));
+  const t=a[6]; a[6]=a[3]; a[3]=t;
+  out.push(frame(a,8,{3:'winner',6:'winner'},"One swap later: ⟨20, 18, 15, 17, 3, 10, 8, 16⟩ — valid. Exactly one of the two directions can be broken, so one O(lg n) walk always suffices.",[],[9]));
+  delPlayer.load(out);
+})();
+</script>
+</body>
+</html>

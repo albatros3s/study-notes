@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heaps, the practice room — problems, proofs and a timed exam</title>
+<style>
+:root{
+  color-scheme: light;
+  --surface:#fcfcfb; --plane:#f9f9f7; --card:#ffffff;
+  --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --rule:#c3c2b7; --ring:rgba(11,11,11,.10);
+  --active:#2a78d6; --swap:#eb6834; --winner:#1baf7a; --bad:#d03b3b;
+  --navy:#1f3a5f; --blueln:#2e6da4; --bluebg:#eaf1f8;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --surface:#1a1a19; --plane:#0d0d0d; --card:#1f1f1e;
+    --ink:#ffffff; --ink2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --rule:#383835; --ring:rgba(255,255,255,.12);
+    --active:#3987e5; --swap:#d95926; --winner:#199e70; --bad:#e05a5a;
+    --navy:#cfe0f2; --blueln:#7fb2e0; --bluebg:#16283c;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --surface:#1a1a19; --plane:#0d0d0d; --card:#1f1f1e;
+  --ink:#ffffff; --ink2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --rule:#383835; --ring:rgba(255,255,255,.12);
+  --active:#3987e5; --swap:#d95926; --winner:#199e70; --bad:#e05a5a;
+  --navy:#cfe0f2; --blueln:#7fb2e0; --bluebg:#16283c;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--plane); color:var(--ink);
+  font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px 100px}
+
+header{padding:56px 0 28px;text-align:center;border-bottom:2px solid var(--blueln);margin-bottom:8px}
+h1{font-size:38px;line-height:1.15;margin:0 0 10px;color:var(--navy);letter-spacing:-.02em}
+.sub{color:var(--blueln);font-style:italic;font-size:17px;margin:0 0 14px}
+.kicker{color:var(--muted);font-size:13px;margin:0}
+.kicker a{color:var(--blueln)}
+.themebtn{position:fixed;top:14px;right:14px;z-index:60;border:1px solid var(--ring);background:var(--card);
+  color:var(--ink2);border-radius:999px;padding:7px 13px;font-size:12px;cursor:pointer;font-family:inherit}
+.themebtn:hover{border-color:var(--blueln);color:var(--ink)}
+
+nav{position:sticky;top:0;z-index:50;background:var(--plane);border-bottom:1px solid var(--grid);
+  margin:0 -20px 34px;padding:9px 20px;overflow-x:auto;white-space:nowrap;scrollbar-width:thin}
+nav a{display:inline-block;color:var(--ink2);text-decoration:none;font-size:13px;padding:5px 11px;
+  border-radius:7px;margin-right:2px}
+nav a:hover{background:var(--bluebg);color:var(--navy)}
+
+section{margin:0 0 56px;scroll-margin-top:60px}
+.snum{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;border-radius:50%;
+  background:var(--navy);color:var(--plane);font-size:15px;font-weight:700;margin-right:11px;flex:none;padding:0 8px}
+h2{display:flex;align-items:center;font-size:25px;margin:0 0 6px;color:var(--navy);letter-spacing:-.01em;line-height:1.25}
+.qline{color:var(--blueln);font-size:15px;font-style:italic;margin:0 0 20px;padding-left:41px}
+p{margin:0 0 14px;color:var(--ink2)}
+p.lead{color:var(--ink);font-size:17px}
+strong{color:var(--ink);font-weight:650}
+em{color:var(--ink2)}
+code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.9em;
+  background:var(--bluebg);padding:1px 6px;border-radius:5px;color:var(--navy)}
+.note{background:var(--bluebg);border-left:4px solid var(--blueln);border-radius:0 10px 10px 0;
+  padding:15px 18px;margin:20px 0}
+.note b{color:var(--navy)}
+.note p:last-child{margin-bottom:0}
+
+/* problem cards */
+.prob{background:var(--card);border:1px solid var(--ring);border-radius:13px;padding:18px 20px;margin:16px 0}
+.phead{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:9px}
+.pid{font-weight:800;color:var(--navy);font-size:16px}
+.chip{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;border-radius:999px;padding:3px 10px}
+.chip.w{background:color-mix(in srgb, var(--winner) 16%, transparent);color:var(--winner)}
+.chip.m{background:var(--bluebg);color:var(--blueln)}
+.chip.h{background:color-mix(in srgb, var(--swap) 16%, transparent);color:var(--swap)}
+.star{color:var(--swap);font-size:14px;font-weight:700}
+.ptitle{font-size:16px;font-weight:650;color:var(--ink)}
+.prob p{font-size:15px}
+.prob ul{margin:0 0 14px;padding-left:22px;color:var(--ink2);font-size:15px}
+.prob li{margin-bottom:5px}
+.arr{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.92em;color:var(--navy)}
+
+details.sol{border:1px solid var(--ring);border-radius:10px;background:var(--surface);margin:10px 0 0;overflow:hidden}
+details.sol summary{cursor:pointer;padding:10px 15px;font-weight:600;color:var(--blueln);font-size:13.5px;
+  list-style:none;display:flex;align-items:center;gap:8px;user-select:none}
+details.sol summary::before{content:"▸";transition:transform .15s}
+details.sol[open] summary::before{transform:rotate(90deg)}
+details.sol>div{padding:2px 16px 14px;border-top:1px solid var(--grid)}
+details.sol>div>p:first-child{margin-top:12px}
+
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+th{background:var(--navy);color:var(--plane);text-align:left;padding:8px 10px;font-weight:600;font-size:12.5px}
+td{padding:7px 10px;border-bottom:1px solid var(--grid);color:var(--ink2);vertical-align:top}
+tr:last-child td{border-bottom:none}
+td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
+.tscroll{overflow-x:auto;margin:14px 0}
+.tscroll table{margin:0;min-width:480px}
+
+pre.plain{background:var(--plane);border:1px solid var(--ring);border-radius:10px;padding:12px 15px;
+  font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.6px;line-height:1.55;
+  overflow-x:auto;color:var(--ink2);margin:12px 0}
+pre.plain b{color:var(--navy);font-weight:700}
+.math{background:var(--plane);border:1px solid var(--ring);border-radius:10px;padding:12px 16px;margin:12px 0;
+  font-size:15px;color:var(--ink);text-align:center;overflow-x:auto}
+
+/* timer */
+.timerbox{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--card);
+  border:1px solid var(--ring);border-radius:13px;padding:16px 20px;margin:18px 0}
+.clock{font:700 42px ui-monospace,"SF Mono",Menlo,monospace;color:var(--navy);
+  font-variant-numeric:tabular-nums;min-width:150px}
+.clock.low{color:var(--bad)}
+button{font-family:inherit;font-size:15px;border-radius:9px;border:1px solid var(--ring);
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;
+  background:var(--card);color:var(--ink);padding:9px 16px;cursor:pointer;transition:all .15s}
+button:hover{border-color:var(--blueln);background:var(--bluebg)}
+button.primary{background:var(--navy);color:var(--plane);border-color:var(--navy);font-weight:600}
+button.primary:hover{opacity:.88;background:var(--navy);color:var(--plane)}
+.marks{color:var(--muted);font-weight:600;font-size:13px}
+
+footer{text-align:center;color:var(--muted);font-size:13px;padding-top:34px;border-top:1px solid var(--grid)}
+footer a{color:var(--blueln)}
+@media (hover:none){ button:hover{border-color:var(--ring);background:var(--card)} nav a:hover{background:transparent;color:var(--ink2)} }
+@media (max-width:620px){ h1{font-size:29px} h2{font-size:21px} .qline{padding-left:0} .clock{font-size:34px} }
+</style>
+</head>
+<body>
+<button class="themebtn" id="themebtn">◑ theme</button>
+<div class="wrap">
+
+<header>
+  <h1>Heaps, the practice room</h1>
+  <p class="sub">28 problems, full worked solutions, and a 50-minute exam — every trace machine-verified</p>
+  <p class="kicker">Stage 4 of the <a href="heaps-guide.html">Heaps Study Guide</a> · CLRS Ch. 6 · bring a pencil, not a keyboard</p>
+</header>
+
+<nav>
+  <a href="#howto">How to use</a>
+  <a href="#pa">A · Warm-up</a>
+  <a href="#pb">B · Tracing</a>
+  <a href="#pc">C · Proofs</a>
+  <a href="#pd">D · Design</a>
+  <a href="#pe">E · Exam</a>
+</nav>
+
+<section id="howto">
+  <h2><span class="snum">☞</span>How to use this set</h2>
+  <p class="lead">Work Parts A–D <strong>with the other stages closed</strong> and a pencil in hand. Tap "Show solution" only after you have written something down — even something wrong. Recognising a solution is not the same skill as producing one, and the exam only pays for the second.</p>
+  <p>Difficulty: <span class="chip w">W · warm-up</span> <span class="chip m">M · medium</span> <span class="chip h">H · hard</span> &nbsp;·&nbsp; <span class="star">★</span> marks problems that appear on exams almost every year. If a warm-up takes more than five minutes, revisit <a href="heaps-by-the-book.html" style="color:var(--blueln)">stage 3</a> first.</p>
+</section>
+
+<!-- ════════════ PART A ════════════ -->
+<section id="pa">
+  <h2><span class="snum">A</span>Warm-up — definitions and quick checks</h2>
+  <p class="qline">Eight problems, five minutes each.</p>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">A1</span><span class="chip w">W</span><span class="ptitle">Index arithmetic</span></div>
+    <p>An array <code>A[1..15]</code> stores a heap with <code>A.heap-size = 15</code>. Give (a) the parent, left child and right child of node 6; (b) the indices of all the leaves; (c) the height of the heap; (d) the height of node 3.</p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <p>(a) PARENT(6) = ⌊6/2⌋ = <strong>3</strong>; LEFT(6) = <strong>12</strong>; RIGHT(6) = <strong>13</strong>.</p>
+      <p>(b) Leaves are ⌊15/2⌋+1 … 15, i.e. indices <strong>8 through 15</strong> — eight of the fifteen nodes.</p>
+      <p>(c) ⌊lg 15⌋ = <strong>3</strong> (a complete tree with 4 levels).</p>
+      <p>(d) Node 3's subtree is {3, 6, 7, 12, 13, 14, 15}; the longest downward path is 3 → 6 → 12, so its height is <strong>2</strong>.</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">A2</span><span class="chip w">W</span><span class="star">★</span><span class="ptitle">Is it a heap?</span></div>
+    <p>For each array, state whether it is a max-heap, a min-heap, both, or neither. If it fails, name the specific parent/child pair that violates the property.</p>
+    <ul>
+      <li>(a) <span class="arr">⟨23, 17, 14, 6, 13, 10, 1, 5, 7, 12⟩</span></li>
+      <li>(b) <span class="arr">⟨16, 14, 10, 8, 7, 9, 3, 2, 4, 1⟩</span></li>
+      <li>(c) <span class="arr">⟨1, 2, 3, 4, 5, 6, 7⟩</span></li>
+      <li>(d) <span class="arr">⟨5⟩</span></li>
+    </ul>
+    <details class="sol"><summary>Show solution</summary><div>
+      <div class="tscroll"><table>
+        <tr><th>Array</th><th>Verdict</th><th>Reason</th></tr>
+        <tr><td>(a)</td><td>Neither</td><td>A[4] = 6 &lt; A[9] = 7 — node 4 is smaller than its right child, so not a max-heap. Not a min-heap either (A[1] = 23 &gt; A[2] = 17).</td></tr>
+        <tr><td>(b)</td><td>Max-heap</td><td>Every parent ≥ both children — the heap from Figure 6.3(f). Note it is <em>not sorted</em>: A[5] = 7 &lt; A[6] = 9.</td></tr>
+        <tr><td>(c)</td><td>Min-heap</td><td>Sorted increasing, so A[i] ≤ A[2i] and A[i] ≤ A[2i+1] automatically (see A5). Not a max-heap.</td></tr>
+        <tr><td>(d)</td><td>Both</td><td>A single node has no children — both properties hold vacuously.</td></tr>
+      </table></div>
+      <p><strong>Exam method:</strong> don't eyeball the tree. Walk i = 2 … n and check A[⌊i/2⌋] against A[i]. It's O(n) and you will not miss a pair.</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">A3</span><span class="chip w">W</span><span class="ptitle">Minimum and maximum counts</span></div>
+    <p>What are the minimum and maximum numbers of elements in a heap of height h? <em>(Exercise 6.1-1)</em></p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <p>Levels 0 … h−1 are completely filled — that's 2<sup>h</sup> − 1 nodes — plus at least one and at most 2<sup>h</sup> nodes on level h. So:</p>
+      <div class="math">2<sup>h</sup> ≤ n ≤ 2<sup>h+1</sup> − 1</div>
+      <p>Minimum <strong>2<sup>h</sup></strong> (one node on the bottom level), maximum <strong>2<sup>h+1</sup> − 1</strong> (a complete tree). Sanity check at h = 2: between 4 and 7 elements — correct.</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">A4</span><span class="chip w">W</span><span class="ptitle">Where can the smallest element be?</span></div>
+    <p>In a max-heap with all elements distinct, where can the smallest element reside? How many array positions must you examine to find it, and what does that say about using a max-heap to answer MINIMUM queries? <em>(Exercise 6.1-4)</em></p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <p>It must be at a <strong>leaf</strong>. If the minimum sat at an internal node i, then i has a child c with A[c] &lt; A[i] — impossible in a max-heap with distinct values. So the minimum is among indices ⌊n/2⌋+1 … n.</p>
+      <p>You must examine <strong>all ⌈n/2⌉ leaves</strong>: the property gives no ordering among them, so any leaf could be the smallest. Hence MINIMUM on a max-heap costs Θ(n) — a max-heap is a one-directional structure. If an application needs both extremes efficiently, use two heaps with cross-links, or a min-max heap.</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">A5</span><span class="chip w">W</span><span class="ptitle">Sorted arrays and heaps</span></div>
+    <p>Is an array in increasing sorted order always a min-heap? Is it ever a max-heap? Is a decreasing sorted array always a max-heap? Justify each answer with the defining inequality. <em>(Exercise 6.1-5)</em></p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <p>• Increasing order is <strong>always a min-heap</strong>: children sit at 2i and 2i+1, both &gt; i, so sortedness gives A[i] ≤ A[2i] and A[i] ≤ A[2i+1] — exactly the min-heap property. ✓</p>
+      <p>• Increasing order is a max-heap <strong>only if all elements are equal</strong> (or n = 1) — otherwise A[1] &lt; A[2] breaks it immediately.</p>
+      <p>• Decreasing order is <strong>always a max-heap</strong>, by the mirror argument: i &lt; 2i implies A[i] ≥ A[2i].</p>
+      <p>• The converses are false: <span class="arr">⟨16, 14, 10, 8, 7, 9, 3⟩</span> is a max-heap and is not sorted. Sortedness is strictly stronger than the heap property — which is exactly why building a heap costs Θ(n) while sorting costs Θ(n lg n).</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">A6</span><span class="chip w">W</span><span class="ptitle">No-op calls</span></div>
+    <p>Describe the effect and the running time of (a) MAX-HEAPIFY(A, i) when A[i] is already larger than both of its children, and (b) MAX-HEAPIFY(A, i) when i &gt; A.heap-size / 2. <em>(Exercises 6.2-3, 6.2-4)</em></p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <p>(a) Lines 3–7 leave largest = i, the line-8 test fails, and the procedure returns with the array unchanged. Cost: <strong>Θ(1)</strong> — two comparisons.</p>
+      <p>(b) If i &gt; heap-size/2 then node i is a leaf (the leaf fact): l = 2i &gt; heap-size, both guards fail, largest = i, and again nothing happens in <strong>Θ(1)</strong>. This is exactly why BUILD-MAX-HEAP can skip those indices entirely.</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">A7</span><span class="chip w">W</span><span class="ptitle">Two attributes</span></div>
+    <p>Explain the difference between <code>A.length</code> and <code>A.heap-size</code>, and describe precisely how HEAPSORT uses the gap between them. What would break if MAX-HEAPIFY compared against <code>A.length</code> instead?</p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <p><code>A.length</code> is the physical size of the array; <code>A.heap-size</code> is how many leading elements currently form the heap (0 ≤ heap-size ≤ length). Every procedure guards child accesses with ≤ heap-size, so elements in A[heap-size+1 .. length] are invisible to the heap.</p>
+      <p>HEAPSORT exploits this: each iteration swaps the maximum into A[i], then decrements heap-size, parking the sorted element <em>in the array</em> without removing it. That's what makes heapsort in place.</p>
+      <p>Comparing against <code>A.length</code> would drag already-sorted elements back toward the root. The procedure still terminates — it just returns an unsorted array. (Run on <span class="arr">⟨5, 13, 2, 25, 7, 17, 20, 8, 4⟩</span> it halts with <span class="arr">⟨25, 8, 20, 7, 5, 13, 17, 4, 2⟩</span>.) The guard is what makes the sorted region permanent.</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">A8</span><span class="chip w">W</span><span class="ptitle">MIN-HEAPIFY</span></div>
+    <p>Write the pseudocode for MIN-HEAPIFY(A, i). How does its running time compare with MAX-HEAPIFY's? <em>(Exercise 6.2-2)</em></p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <pre class="plain"><b>MIN-HEAPIFY(A, i)</b>
+1   l = LEFT(i)
+2   r = RIGHT(i)
+3   if l ≤ A.heap-size and A[l] &lt; A[i]
+4       smallest = l
+5   else smallest = i
+6   if r ≤ A.heap-size and A[r] &lt; A[smallest]
+7       smallest = r
+8   if smallest ≠ i
+9       exchange A[i] with A[smallest]
+10      MIN-HEAPIFY(A, smallest)</pre>
+      <p>Only the comparison direction changes. The running time is identical: <strong>O(lg n)</strong>, or O(h) on a node of height h — same tree shape, same comparisons per level, different winner.</p>
+    </div></details>
+  </div>
+</section>
+
+<!-- ════════════ PART B ════════════ -->
+<section id="pb">
+  <h2><span class="snum">B</span>Tracing — run the algorithms by hand</h2>
+  <p class="qline">Show the array after every step, not just the final answer — that's how the marks are allocated. Draw the tree alongside; it's worth the extra thirty seconds.</p>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">B1</span><span class="chip w">W</span><span class="star">★</span><span class="ptitle">MAX-HEAPIFY</span></div>
+    <p>Illustrate MAX-HEAPIFY(A, 3) on <span class="arr">A = ⟨27, 17, 3, 16, 13, 10, 1, 5, 7, 12, 4, 8, 9, 0⟩</span>. Show the value of <em>largest</em> at each recursive call and the array after each exchange. <em>(Exercise 6.2-1)</em></p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <div class="tscroll"><table>
+        <tr><th>Call</th><th>A[i]</th><th>left</th><th>right</th><th>largest</th><th>Array after the exchange</th></tr>
+        <tr><td>i = 3</td><td>3</td><td>A[6] = 10</td><td>A[7] = 1</td><td>6</td><td class="arr">⟨27, 17, 10, 16, 13, 3, 1, 5, 7, 12, 4, 8, 9, 0⟩</td></tr>
+        <tr><td>i = 6</td><td>3</td><td>A[12] = 8</td><td>A[13] = 9</td><td>13</td><td class="arr">⟨27, 17, 10, 16, 13, 9, 1, 5, 7, 12, 4, 8, 3, 0⟩</td></tr>
+        <tr><td>i = 13</td><td>3</td><td>— leaf</td><td>— leaf</td><td>13 = i</td><td>no change — recursion stops</td></tr>
+      </table></div>
+      <p>The 3 fell two levels, and at each step the larger child was promoted — note at i = 6 the <em>right</em> child (9) beat the left (8), which is why line 6 must compare against A[largest].</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">B2</span><span class="chip m">M</span><span class="star">★</span><span class="ptitle">BUILD-MAX-HEAP</span></div>
+    <p>Illustrate BUILD-MAX-HEAP on <span class="arr">A = ⟨5, 3, 17, 10, 84, 19, 6, 22, 9⟩</span>. State the starting value of the loop index and give the array after each iteration. <em>(Exercise 6.3-1)</em></p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <p>n = 9, so the loop starts at i = ⌊9/2⌋ = <strong>4</strong> and counts down to 1.</p>
+      <div class="tscroll"><table>
+        <tr><th>i</th><th>After MAX-HEAPIFY(A, i)</th><th>What moved</th></tr>
+        <tr><td>4</td><td class="arr">⟨5, 3, 17, 22, 84, 19, 6, 10, 9⟩</td><td>22 rose above 10</td></tr>
+        <tr><td>3</td><td class="arr">⟨5, 3, 19, 22, 84, 17, 6, 10, 9⟩</td><td>19 rose above 17</td></tr>
+        <tr><td>2</td><td class="arr">⟨5, 84, 19, 22, 3, 17, 6, 10, 9⟩</td><td>84 rose; 3 sank to index 5</td></tr>
+        <tr><td>1</td><td class="arr">⟨84, 22, 19, 10, 3, 17, 6, 5, 9⟩</td><td>5 sank 1 → 2 → 4 → 8</td></tr>
+      </table></div>
+      <p>Verify each parent: 84 ≥ 22, 19; 22 ≥ 10, 3; 19 ≥ 17, 6; 10 ≥ 5, 9. ✓</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">B3</span><span class="chip m">M</span><span class="star">★</span><span class="ptitle">HEAPSORT</span></div>
+    <p>Illustrate HEAPSORT on <span class="arr">A = ⟨5, 13, 2, 25, 7, 17, 20, 8, 4⟩</span>. Give the heap after BUILD-MAX-HEAP, then the heap and the sorted tail after each of the first four iterations of the main loop, then the final sorted array. <em>(Exercise 6.4-1)</em></p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <p>Step 1 — BUILD-MAX-HEAP (loop i = 4, 3, 2, 1) yields <span class="arr">⟨25, 13, 20, 8, 7, 17, 2, 5, 4⟩</span>.</p>
+      <div class="tscroll"><table>
+        <tr><th>i</th><th>Heap after MAX-HEAPIFY</th><th>Sorted tail</th></tr>
+        <tr><td>9</td><td class="arr">⟨20, 13, 17, 8, 7, 4, 2, 5⟩</td><td class="arr">25</td></tr>
+        <tr><td>8</td><td class="arr">⟨17, 13, 5, 8, 7, 4, 2⟩</td><td class="arr">20, 25</td></tr>
+        <tr><td>7</td><td class="arr">⟨13, 8, 5, 2, 7, 4⟩</td><td class="arr">17, 20, 25</td></tr>
+        <tr><td>6</td><td class="arr">⟨8, 7, 5, 2, 4⟩</td><td class="arr">13, 17, 20, 25</td></tr>
+      </table></div>
+      <p>Continuing: ⟨7, 4, 5, 2⟩ · ⟨5, 4, 2⟩ · ⟨4, 2⟩ · ⟨2⟩. Sorted array: <span class="arr">⟨2, 4, 5, 7, 8, 13, 17, 20, 25⟩</span>.</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">B4</span><span class="chip m">M</span><span class="ptitle">Priority-queue operations</span></div>
+    <p>Let <span class="arr">A = ⟨15, 13, 9, 5, 12, 8, 7, 4, 0, 6, 2, 1⟩</span> (a valid max-heap). Apply (a) and (b) each to this original heap, as the textbook exercises intend; apply (c) to the heap produced by (b):</p>
+    <ul>
+      <li>(a) HEAP-EXTRACT-MAX(A) <em>(Exercise 6.5-1)</em></li>
+      <li>(b) MAX-HEAP-INSERT(A, 10) <em>(Exercise 6.5-2)</em></li>
+      <li>(c) HEAP-INCREASE-KEY(A, 9, 20)</li>
+    </ul>
+    <p>Give the array after each operation, and for (c) name every index the key passes through.</p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <p>(a) Save max = 15, move the last element 1 to the root, shrink to 11, then MAX-HEAPIFY(A, 1) sinks it 1 → 2 → 5 → 10: returns 15, <span class="arr">A = ⟨13, 12, 9, 5, 6, 8, 7, 4, 0, 1, 2⟩</span>.</p>
+      <p>(b) Grow to size 13, place −∞ at index 13, then sift 10 up: A[6] = 8 &lt; 10 → swap; A[3] = 9 &lt; 10 → swap; A[1] = 15 ≥ 10 → stop. <span class="arr">A = ⟨15, 13, 10, 5, 12, 9, 7, 4, 0, 6, 2, 1, 8⟩</span>.</p>
+      <p>(c) A[9] = 0 becomes 20, then climbs: index 9 → parent 4 (5 &lt; 20, swap) → parent 2 (13 &lt; 20, swap) → parent 1 (15 &lt; 20, swap) → index 1, loop ends. <span class="arr">A = ⟨20, 15, 10, 13, 12, 9, 7, 4, 5, 6, 2, 1, 8⟩</span>.</p>
+      <p>The key passed through indices <strong>9 → 4 → 2 → 1</strong> — three swaps, one per level, matching the O(lg n) bound.</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">B5</span><span class="chip m">M</span><span class="ptitle">Build versus insert</span></div>
+    <p>Run both BUILD-MAX-HEAP and BUILD-MAX-HEAP′ (the repeated-insertion variant of Problem 6-1) on <span class="arr">A = ⟨1, 2, 3, 4⟩</span>. Show that they produce different heaps, and count the exchanges each performs.</p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <div class="tscroll"><table>
+        <tr><th>Step</th><th>BUILD-MAX-HEAP</th><th>BUILD-MAX-HEAP′ (insertion)</th></tr>
+        <tr><td>start</td><td class="arr">⟨1, 2, 3, 4⟩, loop i = 2, 1</td><td class="arr">⟨1⟩, heap-size = 1</td></tr>
+        <tr><td>1</td><td>i = 2: A[4] = 4 &gt; 2 → swap → <span class="arr">⟨1, 4, 3, 2⟩</span></td><td>insert 2: 2 &gt; 1 → <span class="arr">⟨2, 1⟩</span></td></tr>
+        <tr><td>2</td><td>i = 1: children 4, 3 → swap with 4 → <span class="arr">⟨4, 1, 3, 2⟩</span></td><td>insert 3: 3 &gt; 2 → <span class="arr">⟨3, 1, 2⟩</span></td></tr>
+        <tr><td>3</td><td>recursive call at i = 2: A[4] = 2 &gt; 1 → swap → <span class="arr">⟨4, 2, 3, 1⟩</span></td><td>insert 4: climbs past 1 and 3 → <span class="arr">⟨4, 3, 2, 1⟩</span></td></tr>
+        <tr><td>Result</td><td class="arr">⟨4, 2, 3, 1⟩ — 3 exchanges</td><td class="arr">⟨4, 3, 2, 1⟩ — 4 exchanges</td></tr>
+      </table></div>
+      <p>Both are valid max-heaps and they are <strong>different</strong> — the heap property doesn't determine a unique array. Don't drop the recursive call in step 3: stopping after one swap leaves ⟨4, 1, 3, 2⟩, which is not even a valid heap (A[2] = 1 &lt; A[4] = 2). The insertion variant did more work even at n = 4, and the gap widens — on increasing input every inserted element climbs the full height, the Θ(n lg n) worst case of C6(b).</p>
+    </div></details>
+  </div>
+</section>
+
+<!-- ════════════ PART C ════════════ -->
+<section id="pc">
+  <h2><span class="snum">C</span>Proofs and analysis</h2>
+  <p class="qline">Loop invariants, summations, bounds — the marks live here.</p>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">C1</span><span class="chip m">M</span><span class="star">★</span><span class="ptitle">Height of a heap</span></div>
+    <p>Prove that an n-element heap has height ⌊lg n⌋. <em>(Exercise 6.1-2)</em></p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <p>A heap is a nearly complete binary tree of height h: levels 0 … h−1 are full and level h is non-empty. Level k holds 2<sup>k</sup> nodes when full, so the full levels contribute 2<sup>h</sup> − 1 nodes and level h contributes between 1 and 2<sup>h</sup>. Hence:</p>
+      <div class="math">2<sup>h</sup> ≤ n ≤ 2<sup>h+1</sup> − 1</div>
+      <p>Taking lg of 2<sup>h</sup> ≤ n gives h ≤ lg n. From n &lt; 2<sup>h+1</sup> we get lg n &lt; h + 1. Together h ≤ lg n &lt; h + 1, which is precisely h = ⌊lg n⌋. ∎</p>
+      <p><strong>Corollary used everywhere:</strong> every root-to-leaf path has length ≤ ⌊lg n⌋, so any operation that walks one such path costs O(lg n).</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">C2</span><span class="chip m">M</span><span class="star">★</span><span class="ptitle">Nodes at each height</span></div>
+    <p>Prove that there are at most ⌈n / 2<sup>h+1</sup>⌉ nodes of height h in any n-element heap. <em>(Exercise 6.3-3)</em> Hint: induct on h, using the leaf count ⌈n/2⌉ as the base case.</p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <p><strong>Base case h = 0.</strong> Height-0 nodes are the leaves: indices ⌊n/2⌋+1 … n, which is n − ⌊n/2⌋ = ⌈n/2⌉ = ⌈n/2<sup>0+1</sup>⌉. ✓</p>
+      <p><strong>Inductive step.</strong> Assume the bound for h−1. Remove all leaves; what remains is again a heap H′ with n′ = ⌊n/2⌋ nodes, and every node's height drops by one. So the height-h nodes of H are exactly the height-(h−1) nodes of H′:</p>
+      <div class="math">n<sub>h</sub> = n′<sub>h−1</sub> ≤ ⌈n′ / 2<sup>h</sup>⌉ = ⌈⌊n/2⌋ / 2<sup>h</sup>⌉ ≤ ⌈n / 2<sup>h+1</sup>⌉ ∎</div>
+      <p><strong>Read the result:</strong> at most ⌈n/2⌉ leaves, ⌈n/4⌉ nodes of height 1, ⌈n/8⌉ of height 2 — the counts decay geometrically as height grows, and that decay beats the linear growth of per-node cost. That is the entire content of C3.</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">C3</span><span class="chip h">H</span><span class="star">★</span><span class="ptitle">The linear-time build</span></div>
+    <p>Give the complete derivation that BUILD-MAX-HEAP runs in Θ(n). Your answer must (i) explain why the naive O(n lg n) bound is not tight, (ii) set up the summation over node heights, (iii) evaluate it with a named identity, and (iv) justify the lower bound Ω(n).</p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <p><strong>(i)</strong> ⌊n/2⌋ = O(n) calls, each O(lg n), gives O(n lg n) — valid but it charges every node the worst-case cost, which only nodes near the root pay.</p>
+      <p><strong>(ii)</strong> MAX-HEAPIFY on a node of height h costs O(h), and by C2 there are at most ⌈n/2<sup>h+1</sup>⌉ such nodes:</p>
+      <div class="math">T(n) = Σ<sub>h=0</sub><sup>⌊lg n⌋</sup> ⌈n/2<sup>h+1</sup>⌉ · O(h) = O( n · Σ<sub>h=0</sub><sup>⌊lg n⌋</sup> h/2<sup>h</sup> )</div>
+      <p><strong>(iii)</strong> Extend the sum to ∞ (it only increases) and apply Σ<sub>h=0</sub><sup>∞</sup> h·x<sup>h</sup> = x/(1−x)² — CLRS formula (A.8) — at x = ½:</p>
+      <div class="math">Σ<sub>h=0</sub><sup>∞</sup> h/2<sup>h</sup> = (1/2)/(1 − 1/2)² = 2 &nbsp;&nbsp;⇒&nbsp;&nbsp; T(n) = O(2n) = O(n)</div>
+      <p><strong>(iv)</strong> The procedure must read every one of the n elements at least once to guarantee the property — any algorithm that skipped an element could be defeated by changing it. So T(n) = Ω(n), hence Θ(n). ∎</p>
+      <p><strong>The sentence that earns the marks:</strong> the cost of MAX-HEAPIFY scales with a node's height, and the number of nodes at height h falls off as n/2<sup>h+1</sup> — geometrically faster than h grows. The series converges to 2, so average work per node is constant and the total is linear.</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">C4</span><span class="chip m">M</span><span class="ptitle">Heapsort's loop invariant</span></div>
+    <p>State the loop invariant for HEAPSORT's for loop and argue initialization, maintenance and termination. <em>(Exercise 6.4-2)</em></p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <p><strong>Invariant.</strong> At the start of each iteration, A[1 .. i] is a max-heap containing the i smallest elements of A[1 .. n], and A[i+1 .. n] contains the n − i largest elements in sorted order.</p>
+      <p><strong>Initialization.</strong> i = n: line 1 made A[1 .. n] a max-heap (trivially the n smallest), and A[n+1 .. n] is empty, vacuously sorted. ✓</p>
+      <p><strong>Maintenance.</strong> A[1] is the largest of the i smallest — i.e. the i-th smallest overall. Everything in A[i+1 .. n] is at least as large, so swapping A[1] into slot i extends the sorted suffix. Decrementing heap-size removes it; A[1 .. i−1] now satisfies the property everywhere except possibly the root (only A[1] changed, subtrees untouched) — exactly MAX-HEAPIFY's precondition, and line 5 repairs it. ✓</p>
+      <p><strong>Termination.</strong> i = 1: A[1] holds the smallest element and A[2 .. n] the rest in sorted order — the whole array is sorted. ∎</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">C5</span><span class="chip m">M</span><span class="ptitle">Best case is no better</span></div>
+    <p>Show that the worst-case running time of HEAPSORT is Ω(n lg n), and that when all elements are distinct the best-case running time is also Ω(n lg n). What does this say about heapsort on already-sorted input? <em>(Exercises 6.4-3, 6.4-4, 6.4-5)</em></p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <p><strong>Worst case.</strong> During the first n/2 iterations the heap has size ≥ n/2, hence height ≥ lg(n/2) = lg n − 1. Inputs exist that force MAX-HEAPIFY down a full path each time, giving (n/2)(lg n − 1) = Ω(n lg n). With the O(n lg n) upper bound: Θ(n lg n).</p>
+      <p><strong>Best case (distinct elements).</strong> At each of the n − 1 extractions, a <em>leaf</em> value is promoted to the root — and by the heap property, values near the bottom are smaller than most of the heap, so the promoted value must sink Ω(lg n) levels on average. Summing: Ω(n lg n).</p>
+      <p><strong>Sorted inputs (6.4-3):</strong> increasing order is near the <em>worst</em> case — the build must reverse the array, and every extraction promotes a small value that sinks fully. Decreasing order is already a max-heap, so the build costs Θ(n) with zero swaps — but the n − 1 extractions still cost Θ(n lg n).</p>
+      <p><strong>Takeaway:</strong> heapsort is not adaptive. Its virtue is the guarantee, not flexibility.</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">C6</span><span class="chip h">H</span><span class="ptitle">Building by insertion</span></div>
+    <p>For the variant BUILD-MAX-HEAP′ of Problem 6-1: (a) Do BUILD-MAX-HEAP and BUILD-MAX-HEAP′ always produce the same heap? Prove it or give a counterexample. (b) Show that BUILD-MAX-HEAP′ requires Θ(n lg n) time in the worst case. (c) Explain in one or two sentences the structural reason the two procedures have different asymptotics.</p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <p><strong>(a) No.</strong> Smallest counterexample, A = ⟨1, 2, 3⟩: BUILD-MAX-HEAP swaps 1 with 3 → <span class="arr">⟨3, 2, 1⟩</span>. BUILD-MAX-HEAP′: ⟨1⟩ → insert 2 → ⟨2, 1⟩ → insert 3, climbs → <span class="arr">⟨3, 1, 2⟩</span>. Different, though both valid.</p>
+      <p><strong>(b)</strong> Upper: n − 1 inserts × O(lg n) = O(n lg n). Lower: feed increasing input ⟨1, 2, …, n⟩ — every new element is a new maximum and climbs from its leaf to the root. The last n/2 insertions each climb ≥ lg(n/2) = lg n − 1 levels: (n/2)(lg n − 1) = Ω(n lg n). ∎</p>
+      <p><strong>(c)</strong> Insertion moves values <em>up from the leaves</em>, where most nodes live — most operations pay nearly full height. BUILD-MAX-HEAP moves values <em>down from internal nodes</em>, most of which sit near the bottom with tiny height — most operations pay O(1). Same tree, opposite direction, different asymptotics.</p>
+    </div></details>
+  </div>
+</section>
+
+<!-- ════════════ PART D ════════════ -->
+<section id="pd">
+  <h2><span class="snum">D</span>Implementation and design</h2>
+  <p class="qline">Heaps as a tool, not a topic.</p>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">D1</span><span class="chip m">M</span><span class="ptitle">Iterative MAX-HEAPIFY</span></div>
+    <p>Rewrite MAX-HEAPIFY using a loop instead of recursion, and reduce the number of assignments per level. <em>(Exercises 6.2-5, 6.5-6)</em> State the space complexity of both versions.</p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <p>The recursive call is in tail position, so it becomes a loop directly (<code>while true … i = largest</code>). To cut data movement, hold the sinking value in a temporary, shift the winning child up each level, and write the temporary once at the end:</p>
+      <pre class="plain"><b>MAX-HEAPIFY''(A, i)</b>
+1   key = A[i]
+2   while true
+3       l = LEFT(i);  r = RIGHT(i)
+4       largest = i;  best = key      <b>// track the best VALUE</b>
+5       if l ≤ A.heap-size and A[l] &gt; best
+6           largest = l;  best = A[l]
+7       if r ≤ A.heap-size and A[r] &gt; best
+8           largest = r;  best = A[r]
+9       if largest == i
+10          break
+11      A[i] = A[largest]             <b>// one assignment, not three</b>
+12      i = largest
+13  A[i] = key                        <b>// write the sinking value once</b></pre>
+      <div class="tscroll"><table>
+        <tr><th>Version</th><th>Time</th><th>Extra space</th><th>Assignments / level</th></tr>
+        <tr><td>Recursive</td><td>O(lg n)</td><td>O(lg n) stack frames</td><td>3</td></tr>
+        <tr><td>Iterative</td><td>O(lg n)</td><td>O(1)</td><td>3</td></tr>
+        <tr><td>Iterative + temporary</td><td>O(lg n)</td><td>O(1)</td><td>1</td></tr>
+      </table></div>
+      <p>Same asymptotics — the win is constant factors and stack usage. The loop is what production code ships.</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">D2</span><span class="chip m">M</span><span class="star">★</span><span class="ptitle">HEAP-DELETE</span></div>
+    <p>Give an implementation of HEAP-DELETE(A, i) — which removes the item in node i from max-heap A — that runs in O(lg n) time. <em>(Exercise 6.5-8)</em> Then show that the "obvious" solution — move A[heap-size] into slot i, decrement heap-size, call MAX-HEAPIFY(A, i) — is wrong, by giving a concrete heap, an index i, and the invalid heap it produces.</p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <p><strong>Counterexample first.</strong> Max-heap <span class="arr">⟨20, 18, 10, 17, 3, 9, 8, 16, 15⟩</span>, delete i = 6 (value 9). The last element 15 moves into slot 6, heap shrinks to 8: <span class="arr">⟨20, 18, 10, 17, 3, 15, 8, 16⟩</span>. Node 6 is now a leaf, so MAX-HEAPIFY(A, 6) does nothing — but A[3] = 10 &lt; 15. Broken <em>upward</em>. Sifting up instead gives the valid <span class="arr">⟨20, 18, 15, 17, 3, 10, 8, 16⟩</span>.</p>
+      <pre class="plain"><b>HEAP-DELETE(A, i)</b>
+1   key = A[i]
+2   A[i] = A[A.heap-size]
+3   A.heap-size = A.heap-size − 1
+4   if i ≤ A.heap-size
+5       if A[i] &gt; key                 <b>// replacement went UP</b>
+6           HEAP-INCREASE-KEY(A, i, A[i])
+7       else                          <b>// replacement went DOWN</b>
+8           MAX-HEAPIFY(A, i)
+9   return key</pre>
+      <p><strong>Correctness:</strong> overwriting A[i] can break the property only at i, and only in one direction — if A[i] &gt; A[PARENT(i)] then no downward violation exists (the parent was ≥ both of i's children before), and symmetrically. One O(lg n) walk suffices. <strong>Practical note:</strong> this is how a priority queue cancels a scheduled job — and it needs the handle bookkeeping to know i at all.</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">D3</span><span class="chip m">M</span><span class="star">★</span><span class="ptitle">Merging k sorted lists</span></div>
+    <p>Give an O(n lg k)-time algorithm to merge k sorted lists into one sorted list, where n is the total number of elements. Prove the bound, and compare it with the O(nk) cost of repeatedly scanning the k list heads. <em>(Exercise 6.5-9)</em></p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <pre class="plain"><b>MERGE-K-LISTS(L[1..k])</b>
+1   Q = empty min-priority queue      <b>// ≤ k triples (key, list, position)</b>
+2   for j = 1 to k
+3       if L[j] is non-empty
+4           INSERT(Q, (L[j][1], j, 1))
+5   output = empty list
+6   while Q is non-empty
+7       (key, j, p) = EXTRACT-MIN(Q)
+8       append key to output
+9       if p &lt; length(L[j])
+10          INSERT(Q, (L[j][p+1], j, p+1))
+11  return output</pre>
+      <p><strong>Correctness invariant:</strong> the queue always holds the smallest not-yet-output element of every non-exhausted list; since each list is sorted, the global next-smallest must be one of those k heads.</p>
+      <p><strong>Time:</strong> the heap never exceeds k items, so every INSERT / EXTRACT-MIN is O(lg k); each of the n elements is inserted once and extracted once — O(n lg k) total.</p>
+      <div class="tscroll"><table>
+        <tr><th>Approach</th><th>Time</th><th>When it wins</th></tr>
+        <tr><td>Scan the k heads each step</td><td>O(nk)</td><td>Only tiny k (≤ 3), where constants beat heap overhead</td></tr>
+        <tr><td>Min-heap of size k</td><td>O(n lg k)</td><td>The general answer — lg k ≪ k already for moderate k</td></tr>
+        <tr><td>Concatenate then sort</td><td>O(n lg n)</td><td>Never — it throws away the sortedness you were given</td></tr>
+      </table></div>
+      <p>In Python this is exactly <code>heapq.merge(*iterables)</code>; the same pattern underlies external merge sort, where the k lists are sorted runs on disk.</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">D4</span><span class="chip h">H</span><span class="ptitle">d-ary heaps</span></div>
+    <p>A d-ary heap is like a binary heap, but non-leaf nodes have d children instead of 2. <em>(Problem 6-2)</em> (a) How would you represent it in an array — give the index formulas for the j-th child and the parent of node i. (b) What is its height in terms of n and d? (c) Give an efficient EXTRACT-MAX and analyze it. (d) Give an efficient INSERT and analyze it. (e) For which workload would you prefer a large d, and why?</p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <p><strong>(a)</strong> Level order in A[1..n], exactly as for d = 2:</p>
+      <div class="math">child<sub>j</sub>(i) = d(i − 1) + j + 1 for j = 1…d &nbsp;&nbsp;·&nbsp;&nbsp; parent(i) = ⌊(i − 2)/d⌋ + 1</div>
+      <p>Check at d = 2: child₁(i) = 2i, child₂(i) = 2i+1, parent(i) = ⌊i/2⌋ — the familiar formulas fall out. ✓</p>
+      <p><strong>(b)</strong> h = Θ(log<sub>d</sub> n) = Θ(lg n / lg d). For n = 1000: h = 9 at d = 2, h = 6 at d = 3, h = 5 at d = 4 — larger d makes the tree shallower.</p>
+      <p><strong>(c) EXTRACT-MAX:</strong> same shape as binary — last element to the root, shrink, sift down. But each sift level compares against all d children: Θ(d) per level × Θ(log<sub>d</sub> n) levels = <strong>O(d lg n / lg d)</strong>.</p>
+      <p><strong>(d) INSERT:</strong> place at the end, sift up comparing only with the parent — one comparison per level regardless of d: <strong>O(log<sub>d</sub> n) = O(lg n / lg d)</strong>. (INCREASE-KEY is the same walk.)</p>
+      <p><strong>(e)</strong> d helps every <em>upward</em> operation and hurts every <em>downward</em> one. Prefer large d for insert-heavy or decrease-key-heavy workloads — canonically Dijkstra on a dense graph (O(E) decrease-keys vs O(V) extract-mins; choosing d ≈ E/V balances them). Bonus: a d tuned so one node's children fill a cache line often makes 4-ary heaps beat binary ones in practice.</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">D5</span><span class="chip h">H</span><span class="ptitle">Running median</span></div>
+    <p>Design a data structure that supports INSERT(x) and MEDIAN() on a stream of numbers, with INSERT in O(lg n) and MEDIAN in O(1). Describe the invariants your structure maintains and how INSERT restores them. <em>(Not in CLRS — the classic "two heaps" question and a favorite exam application of §6.5.)</em></p>
+    <details class="sol"><summary>Show solution</summary><div>
+      <p>Maintain two heaps partitioning the elements seen so far: <strong>lo</strong>, a max-heap holding the smaller half (root = largest of the small half), and <strong>hi</strong>, a min-heap holding the larger half (root = smallest of the large half).</p>
+      <p><strong>Invariants:</strong> ① every element of lo ≤ every element of hi; ② |lo| = |hi| or |lo| = |hi| + 1. Then the median is lo's root (odd count) or the mean of the two roots (even count) — both Θ(1) reads.</p>
+      <pre class="plain"><b>INSERT(x):</b>
+1   push x onto lo                  <b># tentatively the small half</b>
+2   push (pop lo) onto hi           <b># move lo's max across → restores ①</b>
+3   if |hi| &gt; |lo|
+4       push (pop hi) onto lo       <b># rebalance → restores ②</b>
+
+<b>MEDIAN():</b>
+1   if |lo| &gt; |hi|  return lo.max
+2   else            return (lo.max + hi.min) / 2</pre>
+      <p><strong>Why the push-then-move dance?</strong> Pushing x straight onto lo could break ① if x is larger than something in hi; immediately moving lo's maximum across guarantees the element landing in hi is ≥ everything left in lo. At most five heap operations per insert, each O(lg n). MEDIAN reads two roots: Θ(1).</p>
+      <p>Related patterns worth recognizing: top-k (<code>heapq.nlargest</code>), k-th largest in a stream (min-heap of size k), sliding-window median (two heaps + lazy deletion).</p>
+    </div></details>
+  </div>
+</section>
+
+<!-- ════════════ PART E ════════════ -->
+<section id="pe">
+  <h2><span class="snum">E</span>Exam simulation</h2>
+  <p class="qline">50 minutes · 50 marks · closed book. This is the real test of "I studied chapter 6."</p>
+
+  <p class="lead">Attempt all four questions with <strong>no notes, no other stages, no solutions</strong>. The mark budget is a guide to expected detail: a 2-mark part wants a sentence, an 8-mark part wants a full argument. Start the clock when ready:</p>
+
+  <div class="timerbox">
+    <div class="clock" id="clock">50:00</div>
+    <button class="primary" id="tStart">▶ Start</button>
+    <button id="tReset">↺ Reset</button>
+    <span style="font-size:13px;color:var(--muted)" id="tHint">The clock turns red at 5 minutes.</span>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">E1</span><span class="marks">12 marks</span><span class="ptitle">Short answers</span></div>
+    <ul>
+      <li><strong>(a)</strong> [3] State the max-heap property and explain why it does not imply the array is sorted. Give a 5-element counterexample.</li>
+      <li><strong>(b)</strong> [3] Give the index formulas for parent, left child and right child, and state which array index the root occupies. What changes in a 0-indexed implementation?</li>
+      <li><strong>(c)</strong> [3] A is a max-heap of n = 100 elements. Which indices are leaves? What is the height of the heap? How many nodes have height 3, at most?</li>
+      <li><strong>(d)</strong> [3] Name one advantage heapsort has over merge sort, one over quicksort, and one disadvantage relative to each.</li>
+    </ul>
+    <details class="sol"><summary>Show solution & rubric — after the timer</summary><div>
+      <p><strong>(a)</strong> For every node i other than the root, A[PARENT(i)] ≥ A[i]. It constrains only parent–child pairs — nothing about siblings, cousins, or any two nodes not on a common root-ward path. Counterexample: <span class="arr">⟨9, 8, 7, 3, 4⟩</span> is a valid max-heap but A[4] = 3 &lt; A[5] = 4.</p>
+      <p><strong>(b)</strong> PARENT(i) = ⌊i/2⌋, LEFT(i) = 2i, RIGHT(i) = 2i+1; root at index 1. 0-indexed: LEFT = 2i+1, RIGHT = 2i+2, PARENT = ⌊(i−1)/2⌋, root at 0 (or keep the book's formulas and waste slot 0).</p>
+      <p><strong>(c)</strong> Leaves: 51 … 100. Height ⌊lg 100⌋ = 6 (64 ≤ 100 &lt; 128). Nodes of height 3: at most ⌈100/2⁴⌉ = 7.</p>
+      <p><strong>(d)</strong> vs merge sort — in place (O(1) extra vs Θ(n)); but not stable, and merge sort parallelises/externalises better. vs quicksort — Θ(n lg n) guaranteed, never Θ(n²); but slower in practice from poor cache locality (the i → 2i jumps).</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">E2</span><span class="marks">14 marks</span><span class="ptitle">Tracing</span></div>
+    <ul>
+      <li><strong>(a)</strong> [8] Run BUILD-MAX-HEAP on <span class="arr">A = ⟨3, 9, 2, 1, 4, 5⟩</span>. Show the array after each call to MAX-HEAPIFY.</li>
+      <li><strong>(b)</strong> [6] Continue with two iterations of HEAPSORT's main loop. Show the heap and the sorted tail after each.</li>
+    </ul>
+    <details class="sol"><summary>Show solution & rubric — after the timer</summary><div>
+      <p><strong>(a)</strong> n = 6, loop runs i = 3, 2, 1:</p>
+      <div class="tscroll"><table>
+        <tr><th>i</th><th>Action</th><th>After</th></tr>
+        <tr><td>3</td><td>only child A[6] = 5; 5 &gt; 2 → swap</td><td class="arr">⟨3, 9, 5, 1, 4, 2⟩</td></tr>
+        <tr><td>2</td><td>children 1, 4 — 9 already largest</td><td class="arr">⟨3, 9, 5, 1, 4, 2⟩</td></tr>
+        <tr><td>1</td><td>children 9, 5 → swap with 9; then at i = 2, children 1, 4 → swap with 4</td><td class="arr">⟨9, 4, 5, 1, 3, 2⟩</td></tr>
+      </table></div>
+      <p><strong>(b)</strong> Two iterations:</p>
+      <div class="tscroll"><table>
+        <tr><th>i</th><th>After swap</th><th>After MAX-HEAPIFY(A, 1)</th><th>Sorted tail</th></tr>
+        <tr><td>6</td><td class="arr">⟨2, 4, 5, 1, 3 | 9⟩</td><td class="arr">⟨5, 4, 2, 1, 3⟩</td><td class="arr">9</td></tr>
+        <tr><td>5</td><td class="arr">⟨3, 4, 2, 1 | 5, 9⟩</td><td class="arr">⟨4, 3, 2, 1⟩</td><td class="arr">5, 9</td></tr>
+      </table></div>
+      <p>(Continuing would give ⟨3, 1, 2⟩, ⟨2, 1⟩, ⟨1⟩ and the sorted <span class="arr">⟨1, 2, 3, 4, 5, 9⟩</span>.)</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">E3</span><span class="marks">14 marks</span><span class="ptitle">Analysis</span></div>
+    <ul>
+      <li><strong>(a)</strong> [4] Prove that MAX-HEAPIFY runs in O(lg n) on an n-element heap. Either the recurrence or the path argument earns full marks — state your reasoning precisely.</li>
+      <li><strong>(b)</strong> [8] Prove that BUILD-MAX-HEAP runs in O(n), not merely O(n lg n). Show the summation and evaluate it.</li>
+      <li><strong>(c)</strong> [2] Hence state the running time of HEAPSORT and identify which of its two phases dominates.</li>
+    </ul>
+    <details class="sol"><summary>Show solution & rubric — after the timer</summary><div>
+      <p><strong>(a)</strong> Path argument (preferred): each invocation does Θ(1) work then recurses on one child, so the visited nodes form a simple downward path of length ≤ height = ⌊lg n⌋ — O(lg n), more precisely O(h). Or the recurrence: the larger child subtree holds ≤ 2n/3 nodes (bottom level exactly half full), T(n) ≤ T(2n/3) + Θ(1), master theorem case 2 → Θ(lg n).</p>
+      <p><strong>(b)</strong> Charge each node by height: cost O(h), count ≤ ⌈n/2<sup>h+1</sup>⌉, heights 0 … ⌊lg n⌋:</p>
+      <div class="math">T(n) = Σ ⌈n/2<sup>h+1</sup>⌉·O(h) = O(n·Σ h/2<sup>h</sup>) ≤ O(n·2) = O(n)</div>
+      <p>using Σ h·x<sup>h</sup> = x/(1−x)² at x = ½ (⇒ the sum is 2). Every element must be examined, so Ω(n); hence Θ(n).</p>
+      <p><strong>(c)</strong> HEAPSORT = Θ(n) build + (n−1) heapifies at O(lg n) = <strong>Θ(n lg n)</strong>; the extraction loop dominates — the build is asymptotically free.</p>
+    </div></details>
+  </div>
+
+  <div class="prob">
+    <div class="phead"><span class="pid">E4</span><span class="marks">10 marks</span><span class="ptitle">Design</span></div>
+    <ul>
+      <li><strong>(a)</strong> [6] You are given an unsorted array of n numbers and must report the k largest, in sorted order, with k ≪ n. Give an algorithm running in O(n + k lg n) and one running in O(n lg k). State when each is preferable.</li>
+      <li><strong>(b)</strong> [4] Your O(n lg k) algorithm uses a heap of size k. Explain precisely why it must be a min-heap, not a max-heap, and what goes wrong if you use the wrong one.</li>
+    </ul>
+    <details class="sol"><summary>Show solution & rubric — after the timer</summary><div>
+      <p><strong>(a)</strong></p>
+      <pre class="plain"><b>ALGORITHM 1 — O(n + k lg n)</b>
+1   BUILD-MAX-HEAP(A)                  <b>// Θ(n)</b>
+2   for j = 1 to k
+3       output HEAP-EXTRACT-MAX(A)     <b>// O(lg n) each → O(k lg n)</b>
+
+<b>ALGORITHM 2 — O(n lg k)</b>
+1   H = min-heap of the first k elements          <b>// O(k)</b>
+2   for j = k+1 to n
+3       if A[j] &gt; HEAP-MINIMUM(H)
+4           EXTRACT-MIN(H); INSERT(H, A[j])       <b>// O(lg k)</b>
+5   output the k elements of H in increasing order <b>// O(k lg k)</b></pre>
+      <div class="tscroll"><table>
+        <tr><th></th><th>Time</th><th>Space</th><th>Preferable when</th></tr>
+        <tr><td>Algorithm 1</td><td>O(n + k lg n)</td><td>O(1) extra (destroys A)</td><td>Whole array in memory, may modify it; for k = Θ(n) it's O(n lg n) — as good as sorting</td></tr>
+        <tr><td>Algorithm 2</td><td>O(n lg k)</td><td>O(k)</td><td>k ≪ n, or streaming data that can't all be held; for small fixed k, effectively O(n)</td></tr>
+      </table></div>
+      <p><strong>(b)</strong> The heap holds the k largest seen so far; the element you might need to <em>evict</em> is the smallest of those k — so you need Θ(1) access to the <em>minimum</em>, which is exactly a min-heap's root. With a max-heap the root is the one element you'd never discard, and finding the smallest of k costs Θ(k) (scan all its leaves — A4), for Θ(nk) overall: worse than sorting. <strong>The rule: the heap's root should be the element you are most willing to throw away.</strong> (Mirror: for the k <em>smallest</em>, keep a max-heap.)</p>
+    </div></details>
+  </div>
+
+  <div class="note">
+    <p><b>Self-assessment.</b> 40+/50 — you are ready. 30–39 — re-do Part C; the analysis questions carry the most marks and are the most mechanical to fix. Below 30 — re-read stage 3 §3 (the Θ(n) derivation), then re-attempt B2, B3, C3 and E3 from scratch.</p>
+    <p>The three things worth over-preparing: ① the Θ(n) build proof, ② a clean BUILD-MAX-HEAP + HEAPSORT trace with every intermediate array, ③ knowing which of min-heap / max-heap a design question needs — and saying why in one sentence.</p>
+  </div>
+</section>
+
+<footer>Stage 4 of the <a href="heaps-guide.html">Heaps Study Guide</a> · <a href="heaps-by-the-book.html">← Heaps, by the book</a> · <a href="heaps-guide.html">back to the guide home →</a></footer>
+</div>
+
+<script>
+"use strict";
+const tb=document.getElementById('themebtn');
+tb.onclick=()=>{
+  const cur=document.documentElement.getAttribute('data-theme');
+  const dark=cur? cur==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.setAttribute('data-theme', dark?'light':'dark');
+};
+/* exam timer */
+(function(){
+  const FULL=50*60;
+  let left=FULL, timer=null;
+  const clock=document.getElementById('clock'), btn=document.getElementById('tStart'), hint=document.getElementById('tHint');
+  function paint(){
+    const m=Math.floor(left/60), s=left%60;
+    clock.textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+    clock.classList.toggle('low', left<=5*60);
+  }
+  function stop(){ if(timer){clearInterval(timer);timer=null;} btn.textContent='▶ Resume'; }
+  btn.onclick=()=>{
+    if(timer){ stop(); return; }
+    if(left<=0) left=FULL;
+    btn.textContent='❚❚ Pause';
+    timer=setInterval(()=>{
+      left--;
+      if(left<=0){ left=0; paint(); stop(); btn.textContent='▶ Start';
+        hint.textContent='Time. Pencils down — mark yourself against the rubrics.'; return; }
+      paint();
+    },1000);
+  };
+  document.getElementById('tReset').onclick=()=>{ stop(); left=FULL; btn.textContent='▶ Start';
+    hint.textContent='The clock turns red at 5 minutes.'; paint(); };
+  paint();
+})();
+</script>
+</body>
+</html>

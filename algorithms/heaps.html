@@ -195,7 +195,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding-top:34px;bord
 <header>
   <h1>Heaps, from zero</h1>
   <p class="sub">A visual explainer — no notation until you have earned it</p>
-  <p class="kicker">Companion to your CLRS Chapter 6 notes · press <b>Play</b> on every animation</p>
+  <p class="kicker">Stage 1 of the <a href="heaps-guide.html" style="color:var(--blueln)">Heaps Study Guide</a> · CLRS Ch. 6 · press <b>Play</b> on every animation</p>
 </header>
 
 <nav>
@@ -518,8 +518,8 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding-top:34px;bord
   </div>
 
   <div class="note">
-    <p><b>Where to go next.</b> Re-read <em>CLRS Ch6 — Heapsort (Notes)</em> now. The pseudocode boxes should read as descriptions of animations you have already watched, and the <code>Σ h/2ʰ = 2</code> derivation in §6.3 is just the bar chart in section 8 written in algebra.</p>
-    <p style="margin-bottom:0">Then try problems B1, B2 and B3 in the practice set — pure tracing, exactly what you did by clicking ▶ here, but with a pencil.</p>
+    <p><b>Where to go next.</b> Continue with stage 2: <a href="heaps-at-work.html" style="color:var(--blueln)">Heaps, at work</a> — the rest of the toolkit. Stage 3, <a href="heaps-by-the-book.html" style="color:var(--blueln)">Heaps, by the book</a>, then replays these same animations with the textbook's pseudocode lighting up line by line — its <code>Σ h/2ʰ = 2</code> derivation is just section 8's bar chart written in algebra.</p>
+    <p style="margin-bottom:0">And when you're ready for a pencil, problems B1, B2 and B3 in the <a href="heaps-practice.html" style="color:var(--blueln)">practice room</a> are pure tracing — exactly what you did by clicking ▶ here, but by hand.</p>
   </div>
 
   <h3>If you remember only five things</h3>
@@ -533,7 +533,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding-top:34px;bord
   </table>
 </section>
 
-<footer>Made to sit alongside your CLRS Chapter 6 notes · every animation runs the same steps as the textbook algorithm</footer>
+<footer>Stage 1 of the <a href="heaps-guide.html" style="color:var(--blueln)">Heaps Study Guide</a> · next: <a href="heaps-at-work.html" style="color:var(--blueln)">Heaps, at work</a> · every animation runs the same steps as the textbook algorithm</footer>
 </div>
 
 <script>
@@ -1085,7 +1085,7 @@ document.getElementById('pqReset').onclick=()=>{ pqArr=[null,16,14,10,8,7,9]; pq
   const fallTotal=fall.reduce((s,r)=>s+r.work,0);
   const climbTotal=climbR.reduce((s,r)=>s+r.work,0);
   document.getElementById('fallTotal').textContent =
-    'Total: '+fallTotal+' swaps at the very most, to organise '+n+' numbers — under one swap each.';
+    'Worst-case total: '+fallTotal+' swaps — the most that organizing all '+n+' numbers could ever cost. Under one swap per number.';
   document.getElementById('climbTotal').textContent = climbTotal+' swaps (against '+fallTotal+')';
 })();
 </script>

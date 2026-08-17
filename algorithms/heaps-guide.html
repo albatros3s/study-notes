@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Heaps Study Guide — CLRS Chapter 6 in four stages</title>
+<style>
+:root{
+  color-scheme: light;
+  --surface:#fcfcfb; --plane:#f9f9f7; --card:#ffffff;
+  --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --rule:#c3c2b7; --ring:rgba(11,11,11,.10);
+  --active:#2a78d6; --swap:#eb6834; --winner:#1baf7a; --bad:#d03b3b;
+  --navy:#1f3a5f; --blueln:#2e6da4; --bluebg:#eaf1f8;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --surface:#1a1a19; --plane:#0d0d0d; --card:#1f1f1e;
+    --ink:#ffffff; --ink2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --rule:#383835; --ring:rgba(255,255,255,.12);
+    --active:#3987e5; --swap:#d95926; --winner:#199e70; --bad:#e05a5a;
+    --navy:#cfe0f2; --blueln:#7fb2e0; --bluebg:#16283c;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --surface:#1a1a19; --plane:#0d0d0d; --card:#1f1f1e;
+  --ink:#ffffff; --ink2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --rule:#383835; --ring:rgba(255,255,255,.12);
+  --active:#3987e5; --swap:#d95926; --winner:#199e70; --bad:#e05a5a;
+  --navy:#cfe0f2; --blueln:#7fb2e0; --bluebg:#16283c;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--plane); color:var(--ink);
+  font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:840px;margin:0 auto;padding:0 20px 100px}
+
+header{padding:56px 0 28px;text-align:center;border-bottom:2px solid var(--blueln);margin-bottom:8px}
+h1{font-size:38px;line-height:1.15;margin:0 0 10px;color:var(--navy);letter-spacing:-.02em}
+.sub{color:var(--blueln);font-style:italic;font-size:17px;margin:0 0 14px}
+.kicker{color:var(--muted);font-size:13px;margin:0}
+.kicker a{color:var(--blueln)}
+.themebtn{position:fixed;top:14px;right:14px;z-index:60;border:1px solid var(--ring);background:var(--card);
+  color:var(--ink2);border-radius:999px;padding:7px 13px;font-size:12px;cursor:pointer;font-family:inherit}
+.themebtn:hover{border-color:var(--blueln);color:var(--ink)}
+
+section{margin:0 0 52px;scroll-margin-top:20px}
+h2{font-size:24px;margin:0 0 6px;color:var(--navy);letter-spacing:-.01em}
+.qline{color:var(--blueln);font-size:15px;font-style:italic;margin:0 0 18px}
+p{margin:0 0 14px;color:var(--ink2)}
+p.lead{color:var(--ink);font-size:17px}
+strong{color:var(--ink);font-weight:650}
+code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.9em;
+  background:var(--bluebg);padding:1px 6px;border-radius:5px;color:var(--navy)}
+.note{background:var(--bluebg);border-left:4px solid var(--blueln);border-radius:0 10px 10px 0;
+  padding:15px 18px;margin:20px 0}
+.note b{color:var(--navy)}
+.note p:last-child{margin-bottom:0}
+
+/* stage cards */
+.stages{display:grid;gap:13px;margin:20px 0}
+a.stg{display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:start;
+  background:var(--card);border:1px solid var(--ring);border-radius:14px;padding:17px 19px;
+  text-decoration:none;color:inherit;transition:border-color .15s ease, transform .15s ease}
+a.stg:hover,a.stg:focus-visible{border-color:var(--blueln);transform:translateY(-1px)}
+.stgnum{width:44px;height:44px;border-radius:12px;background:var(--navy);color:var(--plane);
+  display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800}
+a.stg h3{font-size:18px;margin:1px 0 4px;color:var(--navy)}
+a.stg p{margin:0;font-size:14px}
+.stgwhen{display:inline-block;font-size:11.5px;color:var(--blueln);background:var(--bluebg);
+  border-radius:999px;padding:2px 9px;margin-top:8px;font-weight:600}
+
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}
+th{background:var(--navy);color:var(--plane);text-align:left;padding:8px 11px;font-weight:600;font-size:12.5px}
+td{padding:8px 11px;border-bottom:1px solid var(--grid);color:var(--ink2);vertical-align:top}
+tr:last-child td{border-bottom:none}
+td:first-child{color:var(--ink);font-weight:600}
+.tscroll{overflow-x:auto;margin:16px 0}
+.tscroll table{margin:0;min-width:520px}
+ul.facts{margin:0 0 14px;padding-left:22px;color:var(--ink2)}
+ul.facts li{margin-bottom:8px}
+ul.check{list-style:none;margin:0;padding:0}
+ul.check li{padding:9px 0 9px 34px;border-bottom:1px solid var(--grid);color:var(--ink2);position:relative;font-size:15px}
+ul.check li::before{content:"☐";position:absolute;left:6px;color:var(--blueln);font-size:17px}
+ul.check li:last-child{border-bottom:none}
+footer{text-align:center;color:var(--muted);font-size:13px;padding-top:34px;border-top:1px solid var(--grid)}
+footer a{color:var(--blueln)}
+@media (max-width:620px){ h1{font-size:29px} h2{font-size:21px} }
+</style>
+</head>
+<body>
+<button class="themebtn" id="themebtn">◑ theme</button>
+<div class="wrap">
+
+<header>
+  <h1>The Heaps Study Guide</h1>
+  <p class="sub">CLRS Chapter 6 in four stages — from first picture to exam-ready</p>
+  <p class="kicker"><a href="../index.html">Jinsan&rsquo;s CS Study Notes</a> · Algorithms · pictures first, formulas when they're earned, pencil at the end</p>
+</header>
+
+<section>
+  <h2>The path</h2>
+  <p class="qline">Four stages, in order. Each one assumes the one before it.</p>
+
+  <div class="stages">
+    <a class="stg" href="heaps.html">
+      <div class="stgnum">1</div>
+      <div>
+        <h3>Heaps, from zero</h3>
+        <p>Why heaps exist, the array-as-tree folding trick, the one rule, sinking, building, sorting — every idea as an animation you press Play on. No notation until it's earned.</p>
+        <span class="stgwhen">Start here · understand</span>
+      </div>
+    </a>
+    <a class="stg" href="heaps-at-work.html">
+      <div class="stgnum">2</div>
+      <div>
+        <h3>Heaps, at work</h3>
+        <p>The priority-queue toolkit: insert and extract done properly, changing a priority mid-flight, min-heaps, and the top-k streaming trick — the heap as a live data structure.</p>
+        <span class="stgwhen">Then · the toolkit</span>
+      </div>
+    </a>
+    <a class="stg" href="heaps-by-the-book.html">
+      <div class="stgnum">3</div>
+      <div>
+        <h3>Heaps, by the book</h3>
+        <p>The formal pass. Every CLRS procedure with its pseudocode lighting up line-by-line as the same animations run — plus the two famous analyses (the 2n/3 recurrence and the Σh/2ʰ linear-build proof), loop invariants, and a tested Python module.</p>
+        <span class="stgwhen">Then · formalise</span>
+      </div>
+    </a>
+    <a class="stg" href="heaps-practice.html">
+      <div class="stgnum">4</div>
+      <div>
+        <h3>Heaps, the practice room</h3>
+        <p>28 problems with full worked solutions — warm-ups, hand traces, proofs, design — ending in a timed 50-minute exam simulation with a marking rubric.</p>
+        <span class="stgwhen">Finally · pencil time</span>
+      </div>
+    </a>
+  </div>
+
+  <div class="note">
+    <p><b>How to actually study this</b> (the honest version): do stages 1–2 in one sitting and play with everything. Do stage 3 slowly — the goal is that each pseudocode block reads like a description of an animation you remember. Then close every tab: stage 4 is <b>pencil work</b>, and writing traces by hand is the step that makes it yours. Sit Part E timed, no notes, and mark yourself. Above 40/50, you can honestly say you've studied Chapter 6.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Cheat sheet — every bound in one table</h2>
+  <p class="qline">For review on your phone the morning before. Each line links to where it's taught.</p>
+
+  <div class="tscroll"><table>
+    <tr><th>Operation</th><th>Time</th><th>One-line reason</th><th>Taught in</th></tr>
+    <tr><td>PARENT / LEFT / RIGHT</td><td>Θ(1)</td><td>Bit shifts on the index</td><td><a href="heaps.html#s2" style="color:var(--blueln)">1 §2</a></td></tr>
+    <tr><td>HEAP-MAXIMUM (peek)</td><td>Θ(1)</td><td>Read A[1]</td><td><a href="heaps-at-work.html#s2" style="color:var(--blueln)">2 §2</a></td></tr>
+    <tr><td>MAX-HEAPIFY (sink)</td><td>Θ(lg n) worst; O(h) at height h</td><td>Walks one root-to-leaf path</td><td><a href="heaps-by-the-book.html#s2" style="color:var(--blueln)">3 §2</a></td></tr>
+    <tr><td>BUILD-MAX-HEAP</td><td>Θ(n)</td><td>Σ ⌈n/2<sup>h+1</sup>⌉·O(h) = O(n·Σ h/2<sup>h</sup>) = O(2n)</td><td><a href="heaps-by-the-book.html#s3" style="color:var(--blueln)">3 §3</a></td></tr>
+    <tr><td>Build by repeated insert</td><td>Θ(n lg n) worst</td><td>Values climb from the crowded leaves</td><td><a href="heaps-practice.html#pc" style="color:var(--blueln)">4 C6</a></td></tr>
+    <tr><td>HEAPSORT</td><td>Θ(n lg n), best = worst for distinct keys</td><td>Θ(n) build + (n−1) heapifies</td><td><a href="heaps-by-the-book.html#s4" style="color:var(--blueln)">3 §4</a></td></tr>
+    <tr><td>HEAP-EXTRACT-MAX</td><td>O(lg n)</td><td>One MAX-HEAPIFY from the root</td><td><a href="heaps-by-the-book.html#s5" style="color:var(--blueln)">3 §5</a></td></tr>
+    <tr><td>HEAP-INCREASE-KEY</td><td>O(lg n)</td><td>One walk up to the root</td><td><a href="heaps-by-the-book.html#s5" style="color:var(--blueln)">3 §5</a></td></tr>
+    <tr><td>MAX-HEAP-INSERT</td><td>O(lg n)</td><td>New −∞ leaf + one walk up</td><td><a href="heaps-by-the-book.html#s5" style="color:var(--blueln)">3 §5</a></td></tr>
+    <tr><td>HEAP-DELETE</td><td>O(lg n)</td><td>One walk — up or down, never both</td><td><a href="heaps-by-the-book.html#s5" style="color:var(--blueln)">3 §5</a></td></tr>
+    <tr><td>Height of an n-element heap</td><td>⌊lg n⌋</td><td>2<sup>h</sup> ≤ n ≤ 2<sup>h+1</sup> − 1</td><td><a href="heaps-practice.html#pc" style="color:var(--blueln)">4 C1</a></td></tr>
+    <tr><td>Nodes of height h</td><td>≤ ⌈n/2<sup>h+1</sup>⌉</td><td>Halving per level</td><td><a href="heaps-practice.html#pc" style="color:var(--blueln)">4 C2</a></td></tr>
+    <tr><td>Extra space (heapsort)</td><td>O(1)</td><td>In place — sorted tail parks in the array</td><td><a href="heaps-by-the-book.html#s4" style="color:var(--blueln)">3 §4</a></td></tr>
+  </table></div>
+
+  <h2 style="margin-top:36px">Facts to quote instantly</h2>
+  <ul class="facts">
+    <li><code>parent(i) = ⌊i/2⌋</code>, <code>left(i) = 2i</code>, <code>right(i) = 2i+1</code> — root at index 1.</li>
+    <li>Leaves are indices ⌊n/2⌋+1 … n — about <strong>half of all nodes</strong>. That's why BUILD starts at ⌊n/2⌋, and why building is linear.</li>
+    <li>Max-heap: the maximum is at the root; the <strong>minimum is at some leaf</strong> — finding it costs Θ(n).</li>
+    <li>A sorted increasing array is automatically a valid <strong>min</strong>-heap; the converse is false. Sortedness is strictly stronger than the heap property.</li>
+    <li>Σ<sub>h≥0</sub> h/2<sup>h</sup> = 2 — the identity that makes BUILD-MAX-HEAP linear (from Σ h·x<sup>h</sup> = x/(1−x)² at x = ½).</li>
+    <li>Heapsort: in place, Θ(n lg n) guaranteed, <strong>not stable, not adaptive</strong>, usually loses to quicksort on cache locality.</li>
+  </ul>
+
+  <h2 style="margin-top:36px">Traps that cost marks</h2>
+  <div class="tscroll"><table>
+    <tr><th>Trap</th><th>The correct view</th></tr>
+    <tr><td>Assuming a heap is sorted</td><td>Only parent–child pairs are constrained. ⟨16, 14, 10, 8, 7, 9, 3⟩ is a valid max-heap and is not sorted.</td></tr>
+    <tr><td>Saying BUILD-MAX-HEAP is O(n lg n)</td><td>True but not tight — the expected answer is Θ(n) with the Σ h/2<sup>h</sup> argument.</td></tr>
+    <tr><td>Running BUILD's loop upward</td><td>Breaks MAX-HEAPIFY's precondition — children must be valid heaps first.</td></tr>
+    <tr><td>MAX-HEAPIFY alone for HEAP-DELETE</td><td>It only fixes downward violations; a replacement larger than its new parent needs a sift up.</td></tr>
+    <tr><td>Comparing A[r] &gt; A[i] on line 6</td><td>Must be A[r] &gt; A[largest], or you can pick the smaller child after the left already won.</td></tr>
+    <tr><td>Forgetting heap-size ≠ length</td><td>The ≤ heap-size guards are what protect heapsort's sorted tail.</td></tr>
+    <tr><td>Mixing 0- and 1-indexed arithmetic</td><td>heapq is 0-indexed, CLRS is 1-indexed. Commit to one per problem.</td></tr>
+    <tr><td>Claiming heapsort is stable</td><td>It is not — root-to-tail swaps move equal keys past one another.</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Self-test — can you do these with every tab closed?</h2>
+  <p class="qline">If any box stays unchecked, the practice room knows which problem to send you to.</p>
+  <ul class="check">
+    <li>Trace BUILD-MAX-HEAP on ⟨5, 3, 17, 10, 84, 19, 6, 22, 9⟩ and state the final array. <em>(→ B2)</em></li>
+    <li>Prove that an n-element heap has at most ⌈n/2<sup>h+1</sup>⌉ nodes of height h. <em>(→ C2)</em></li>
+    <li>Give the full Θ(n) derivation for BUILD-MAX-HEAP, including the summation identity. <em>(→ C3)</em></li>
+    <li>State and verify all three stages of the heapsort loop invariant. <em>(→ C4)</em></li>
+    <li>Write HEAP-DELETE and explain why one direction of repair is not enough. <em>(→ D2)</em></li>
+    <li>Explain in one sentence why BUILD-MAX-HEAP is linear but building by insertion is not. <em>(→ C6)</em></li>
+    <li>Give an O(n lg k) algorithm to merge k sorted lists, and justify the bound. <em>(→ D3)</em></li>
+  </ul>
+</section>
+
+<section>
+  <h2>What maps to the book</h2>
+  <p class="qline">CLRS, Introduction to Algorithms (3rd ed.), Chapter 6 — where each piece lives in this guide.</p>
+  <div class="tscroll"><table>
+    <tr><th>CLRS</th><th>Topic</th><th>In this guide</th></tr>
+    <tr><td>§6.1</td><td>Heaps, the representation</td><td>Stage 1 §2–3 · Stage 3 §1 · A1–A5</td></tr>
+    <tr><td>§6.2</td><td>MAX-HEAPIFY</td><td>Stage 1 §4 · Stage 3 §2 · B1, A6, A8</td></tr>
+    <tr><td>§6.3</td><td>BUILD-MAX-HEAP + Θ(n)</td><td>Stage 1 §5, §8 · Stage 3 §3 · B2, C2, C3</td></tr>
+    <tr><td>§6.4</td><td>HEAPSORT</td><td>Stage 1 §6 · Stage 3 §4 · B3, C4, C5</td></tr>
+    <tr><td>§6.5</td><td>Priority queues</td><td>Stage 2 (all) · Stage 3 §5 · B4, D2, D3</td></tr>
+    <tr><td>Problem 6-1</td><td>Building by insertion</td><td>Stage 1 §8 · B5, C6</td></tr>
+    <tr><td>Problem 6-2</td><td>d-ary heaps</td><td>D4</td></tr>
+    <tr><td>Problem 6-3</td><td>Young tableaux</td><td>Not covered — optional depth, rarely examined</td></tr>
+  </table></div>
+</section>
+
+<footer>The Heaps Study Guide · <a href="../index.html">Jinsan&rsquo;s CS Study Notes</a> · start with <a href="heaps.html">stage 1</a>, finish with <a href="heaps-practice.html">the exam</a></footer>
+</div>
+
+<script>
+"use strict";
+const tb=document.getElementById('themebtn');
+tb.onclick=()=>{
+  const cur=document.documentElement.getAttribute('data-theme');
+  const dark=cur? cur==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.setAttribute('data-theme', dark?'light':'dark');
+};
+</script>
+</body>
+</html>
